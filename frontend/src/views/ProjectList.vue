@@ -84,10 +84,10 @@ onMounted(load)
   <div class="page">
     <div class="page-header">
       <h1 class="page-title">项目</h1>
-      <button class="btn btn-primary" @click="openCreate">+ 新建项目</button>
+      <button class="btn btn-primary" @click="openCreate">+ 新建</button>
     </div>
 
-    <div v-if="showForm" class="card">
+    <div v-if="showForm" class="card form-card">
       <div class="form-title">{{ editing ? '编辑项目' : '新建项目' }}</div>
       <div class="form-grid">
         <div class="field">
@@ -125,14 +125,15 @@ onMounted(load)
       </div>
     </div>
 
-    <div class="filters">
-      <button
-        v-for="f in ['全部', '规划中', '进行中', '暂停', '完成']"
-        :key="f"
-        class="filter-btn"
-        :class="{ active: filter === f }"
-        @click="filter = f"
-      >{{ f }}</button>
+    <div class="filters-wrap">
+      <div class="segmented filters">
+        <button
+          v-for="f in ['全部', '规划中', '进行中', '暂停', '完成']"
+          :key="f"
+          :class="{ active: filter === f }"
+          @click="filter = f"
+        >{{ f }}</button>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">加载中...</div>
@@ -161,10 +162,20 @@ onMounted(load)
 </template>
 
 <style scoped>
+.form-card {
+  animation: rise 0.22s ease;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .form-title {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 16px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  margin-bottom: 18px;
 }
 
 .form-grid {
@@ -177,28 +188,21 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+  margin-top: 4px;
+}
+
+.filters-wrap {
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 2px;
 }
 
 .filters {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 16px;
-  overflow-x: auto;
+  max-width: 100%;
 }
 
-.filter-btn {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-soft);
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-.filter-btn.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
+.project-card {
+  transition: transform 0.12s;
 }
 
 .card-top {
@@ -209,61 +213,44 @@ onMounted(load)
 }
 
 .project-name {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
-}
-
-.project-name:hover {
-  color: var(--primary);
+  letter-spacing: -0.3px;
 }
 
 .card-actions {
-  display: flex;
-  gap: 6px;
   flex-shrink: 0;
 }
 
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 7px;
+  margin-top: 10px;
 }
 
 .desc {
-  margin-top: 8px;
-  white-space: nowrap;
+  margin-top: 10px;
+  font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .progress-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.progress-bar {
-  flex: 1;
-  height: 6px;
-  background: var(--bg);
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--primary);
-  border-radius: 20px;
-  transition: width 0.2s;
+  gap: 12px;
+  margin-top: 14px;
 }
 
 .progress-text {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-soft);
-  width: 36px;
+  width: 38px;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 560px) {

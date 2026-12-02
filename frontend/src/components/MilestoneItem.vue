@@ -15,7 +15,7 @@ const form = ref({ ...props.milestone })
 
 function toggleStatus() {
   const next = props.milestone.status === '完成' ? '待办' : '完成'
-  api.put(`/api/milestones/${props.milestone.id}`, { status: next }).then(() => emit('changed'))
+  api.put(`/milestones/${props.milestone.id}`, { status: next }).then(() => emit('changed'))
 }
 
 async function save() {
@@ -25,23 +25,23 @@ async function save() {
     due_date: form.value.due_date || null,
     status: form.value.status,
   }
-  await api.put(`/api/milestones/${props.milestone.id}`, payload)
+  await api.put(`/milestones/${props.milestone.id}`, payload)
   editing.value = false
   emit('changed')
 }
 
 async function remove() {
   if (!confirm('确定删除这个节点吗？')) return
-  await api.delete(`/api/milestones/${props.milestone.id}`)
+  await api.delete(`/milestones/${props.milestone.id}`)
   emit('deleted')
 }
 </script>
 
 <template>
-  <div class="milestone" :class="{ done: milestone.status === '完成' }">
+  <div class="card milestone" :class="{ done: milestone.status === '完成' }">
     <div class="m-top">
       <button class="check" @click="toggleStatus" :title="milestone.status === '完成' ? '标记为未完成' : '标记为完成'">
-        <span v-if="milestone.status === '完成'">✓</span>
+        <svg v-if="milestone.status === '完成'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
       </button>
       <template v-if="!editing">
         <div class="m-body">
@@ -91,35 +91,44 @@ async function remove() {
 
 <style scoped>
 .milestone {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin-bottom: 10px;
-  background: #fff;
+  padding: 14px 15px;
+  margin-bottom: 11px;
+  transition: opacity 0.15s;
 }
 
 .milestone.done {
-  background: #fafbfc;
+  opacity: 0.66;
 }
 
 .m-top {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 13px;
 }
 
 .check {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
-  border: 1.5px solid #c9cdd4;
+  width: 23px;
+  height: 23px;
+  margin-top: 1px;
+  border: 2px solid #c7c7cc;
   border-radius: 50%;
   background: #fff;
   color: #fff;
-  font-size: 12px;
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
+  transition: background 0.2s, border-color 0.2s, transform 0.12s;
+}
+
+.check:active {
+  transform: scale(0.88);
+}
+
+.check svg {
+  width: 14px;
+  height: 14px;
 }
 
 .done .check {
@@ -133,7 +142,9 @@ async function remove() {
 }
 
 .m-title {
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 .done .m-title {
@@ -145,25 +156,27 @@ async function remove() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 5px;
+  gap: 9px;
+  margin-top: 7px;
   font-size: 12px;
 }
 
 .m-desc {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 13px;
   color: var(--text-soft);
 }
 
 .m-actions {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .m-edit {
-  margin-top: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--separator);
 }
 
 .edit-row {
@@ -176,5 +189,11 @@ async function remove() {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .edit-row {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

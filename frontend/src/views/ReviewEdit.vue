@@ -63,12 +63,17 @@ async function remove() {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <router-link to="/reviews" class="back-link">← 返回复盘列表</router-link>
-      <h1 class="page-title">{{ isEdit ? '编辑复盘' : '写复盘' }}</h1>
+    <div class="page-header edit-header">
+      <div class="header-left">
+        <router-link to="/reviews" class="back-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+          复盘
+        </router-link>
+        <h1 class="page-title">{{ isEdit ? '编辑复盘' : '写复盘' }}</h1>
+      </div>
     </div>
 
-    <div class="card">
+    <div class="card form-card">
       <div class="basic-grid">
         <div class="field">
           <label>类型</label>
@@ -95,14 +100,15 @@ async function remove() {
         </div>
       </div>
 
-      <div class="editor-tabs">
-        <button
-          v-for="f in fields"
-          :key="f.key"
-          class="editor-tab"
-          :class="{ active: previewKey === f.key }"
-          @click="previewKey = f.key"
-        >{{ f.label }}</button>
+      <div class="editor-tabs-wrap">
+        <div class="segmented editor-tabs">
+          <button
+            v-for="f in fields"
+            :key="f.key"
+            :class="{ active: previewKey === f.key }"
+            @click="previewKey = f.key"
+          >{{ f.label }}</button>
+        </div>
       </div>
 
       <div class="field">
@@ -110,14 +116,14 @@ async function remove() {
         <textarea
           v-model="form[previewKey]"
           :placeholder="fields.find(f => f.key === previewKey).placeholder"
-          rows="8"
+          rows="7"
         ></textarea>
       </div>
 
       <div class="preview-box">
-        <div class="preview-label">预览</div>
+        <div class="preview-label">实时预览</div>
         <div v-if="form[previewKey]" class="md-body" v-html="md.render(form[previewKey] || '')"></div>
-        <div v-else class="muted">左边写点东西，这里会实时显示效果。</div>
+        <div v-else class="muted preview-empty">左边写点东西，这里会实时显示效果。</div>
       </div>
 
       <div class="form-actions">
@@ -127,83 +133,107 @@ async function remove() {
       </div>
     </div>
 
-    <div class="tip card">
-      <strong>Markdown 小抄</strong>
-      <div class="muted"># 标题　加粗：**文字**　列表：- 项目　引用：&gt; 文字　代码：`代码`</div>
+    <div class="card tip">
+      <div class="tip-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        Markdown 小抄
+      </div>
+      <div class="muted tip-body"># 标题　**加粗**　- 列表　&gt; 引用　`代码`</div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.back-link {
-  display: inline-block;
-  color: var(--text-soft);
-  font-size: 13px;
-  margin-bottom: 4px;
+.edit-header {
+  align-items: flex-end;
 }
 
-.back-link:hover {
+.header-left {
+  min-width: 0;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   color: var(--primary);
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.back-link svg {
+  width: 17px;
+  height: 17px;
 }
 
 .basic-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
+  gap: 0 14px;
   margin-bottom: 8px;
 }
 
-.editor-tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
+.editor-tabs-wrap {
   overflow-x: auto;
+  padding-bottom: 4px;
+  margin: 6px 0 18px;
 }
 
-.editor-tab {
-  border: none;
-  background: none;
-  color: var(--text-soft);
-  padding: 8px 14px;
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-}
-
-.editor-tab.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
-  font-weight: 500;
+.editor-tabs {
+  width: max-content;
 }
 
 .preview-box {
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  padding: 14px;
-  background: #fafbfc;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 14px 15px;
   min-height: 80px;
 }
 
 .preview-label {
   font-size: 12px;
   color: var(--text-soft);
-  margin-bottom: 8px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.preview-empty {
+  font-size: 14px;
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 20px;
 }
 
 .tip {
   font-size: 13px;
+  background: var(--primary-soft);
 }
 
-.tip .muted {
-  margin-top: 6px;
-  line-height: 2;
+.tip-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.tip-title svg {
+  width: 17px;
+  height: 17px;
+}
+
+.tip-body {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-soft);
+  line-height: 1.9;
 }
 
 @media (max-width: 560px) {

@@ -21,20 +21,24 @@ function moodClass(m) {
       <router-link :to="`/reviews/${review.id}`" class="r-title">
         {{ review.period_date }} 的{{ review.review_type }}复盘
       </router-link>
-      <div class="r-tags">
-        <span v-if="review.mood" class="tag" :class="moodClass(review.mood)">{{ review.mood }}</span>
-        <span class="tag tag-gray">{{ review.review_type }}</span>
-      </div>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    </div>
+    <div class="r-tags" v-if="review.mood || review.review_type">
+      <span v-if="review.mood" class="tag" :class="moodClass(review.mood)">状态 {{ review.mood }}</span>
+      <span class="tag tag-gray">{{ review.review_type }}</span>
     </div>
     <div v-for="s in sections" :key="s.key" v-show="review[s.key]" class="r-section">
       <div class="r-label">{{ s.label }}</div>
       <div class="md-body" v-html="md.render(review[s.key] || '')"></div>
     </div>
-    <router-link :to="`/reviews/${review.id}`" class="r-edit">编辑这条复盘 →</router-link>
   </div>
 </template>
 
 <style scoped>
+.review-card {
+  transition: transform 0.12s;
+}
+
 .r-top {
   display: flex;
   align-items: center;
@@ -43,34 +47,40 @@ function moodClass(m) {
 }
 
 .r-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
+  letter-spacing: -0.3px;
 }
 
-.r-title:hover {
-  color: var(--primary);
+.chevron {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: #c7c7cc;
 }
 
 .r-tags {
   display: flex;
-  gap: 6px;
+  gap: 7px;
+  margin-top: 10px;
 }
 
 .r-section {
-  margin-top: 14px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.r-section:first-of-type {
+  border-top: none;
+  padding-top: 0;
 }
 
 .r-label {
   font-size: 12px;
   color: var(--text-soft);
-  margin-bottom: 4px;
-  font-weight: 500;
-}
-
-.r-edit {
-  display: inline-block;
-  margin-top: 14px;
-  font-size: 13px;
-  color: var(--primary);
+  margin-bottom: 6px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
 }
 </style>

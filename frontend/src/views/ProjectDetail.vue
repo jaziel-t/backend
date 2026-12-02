@@ -62,15 +62,18 @@ onMounted(load)
     <div v-if="loading" class="loading">加载中...</div>
 
     <template v-else-if="project">
-      <div class="page-header">
-        <div>
-          <router-link to="/projects" class="back-link">← 返回项目列表</router-link>
+      <div class="page-header detail-header">
+        <div class="header-left">
+          <router-link to="/projects" class="back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+            项目
+          </router-link>
           <h1 class="page-title">{{ project.name }}</h1>
         </div>
-        <button class="btn btn-sm btn-danger" @click="removeProject">删除项目</button>
+        <button class="btn btn-sm btn-danger" @click="removeProject">删除</button>
       </div>
 
-      <div class="card">
+      <div class="card progress-card">
         <div class="info-row">
           <span class="tag tag-gray">{{ project.status }}</span>
           <span class="tag tag-gray">{{ project.priority }}优先级</span>
@@ -78,21 +81,22 @@ onMounted(load)
           <span class="muted" v-if="project.target_date">目标 {{ project.target_date }}</span>
         </div>
         <p v-if="project.description" class="desc">{{ project.description }}</p>
-        <div class="progress-row">
-          <div class="progress-bar"><div class="progress-fill" :style="{ width: progress + '%' }"></div></div>
-          <span class="progress-text">{{ progress }}%</span>
+        <div class="progress-head">
+          <span class="progress-label">整体进度</span>
+          <span class="progress-pct">{{ progress }}%</span>
         </div>
+        <div class="progress-bar"><div class="progress-fill" :style="{ width: progress + '%' }"></div></div>
         <div class="muted progress-hint">已完成 {{ project.milestones.filter(m => m.status === '完成').length }} / {{ project.milestones.length }} 个节点</div>
       </div>
 
       <div class="section-title">
         进度节点
         <button class="btn btn-sm btn-primary" @click="showMilestoneForm = !showMilestoneForm">
-          {{ showMilestoneForm ? '收起' : '+ 添加节点' }}
+          {{ showMilestoneForm ? '收起' : '+ 添加' }}
         </button>
       </div>
 
-      <div v-if="showMilestoneForm" class="card">
+      <div v-if="showMilestoneForm" class="card form-card">
         <div class="field">
           <label>节点标题 *</label>
           <input v-model="milestoneForm.title" placeholder="例如：完成 PRD 初稿" @keyup.enter="addMilestone" />
@@ -132,72 +136,94 @@ onMounted(load)
 </template>
 
 <style scoped>
-.back-link {
-  display: inline-block;
-  color: var(--text-soft);
-  font-size: 13px;
-  margin-bottom: 4px;
+.detail-header {
+  align-items: flex-end;
 }
 
-.back-link:hover {
+.header-left {
+  min-width: 0;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   color: var(--primary);
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.back-link svg {
+  width: 17px;
+  height: 17px;
+}
+
+.page-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .info-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-size: 13px;
 }
 
 .desc {
   color: var(--text-soft);
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   white-space: pre-wrap;
+  font-size: 14px;
 }
 
-.progress-row {
+.progress-head {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 18px;
+  margin-bottom: 8px;
 }
 
-.progress-bar {
-  flex: 1;
-  height: 8px;
-  background: var(--bg);
-  border-radius: 20px;
-  overflow: hidden;
+.progress-label {
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.progress-fill {
-  height: 100%;
-  background: var(--success);
-  border-radius: 20px;
-  transition: width 0.2s;
-}
-
-.progress-text {
-  font-size: 13px;
-  color: var(--text-soft);
-  width: 36px;
-  text-align: right;
+.progress-pct {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-hint {
   font-size: 12px;
-  margin-top: 6px;
+  margin-top: 9px;
 }
 
 .section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 15px;
-  font-weight: 600;
-  margin: 24px 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  margin: 26px 0 12px;
+  padding-left: 2px;
+}
+
+.form-card {
+  animation: rise 0.22s ease;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .edit-row {
