@@ -22,6 +22,8 @@ const form = ref({
 const projects = ref([])
 const previewKey = ref('summary')
 const saving = ref(false)
+const creatingProjects = ref(false)
+const createdNotice = ref('')
 
 const fields = [
   { key: 'summary', label: '总体总结', placeholder: '今天/这周整体感觉怎么样？' },
@@ -52,12 +54,38 @@ onMounted(async () => {
 
 async function save() {
   saving.value = true
+  createdNotice.value = ''
   try {
     const payload = { ...form.value, project_id: form.value.project_id || null }
     if (isEdit.value) {
       await api.put(`/reviews/${route.params.id}`, payload)
-    } else {
-      await api.post('/reviews', payload)
+      router.push('/reviews')
+      return
+    }
+    await api.post('/reviews', payload)
+    // 新建复盘成功后再解析下一步计划建项目，编辑时不重复创建
+    const steps = (form.value.next_steps || '').trim()
+    if (steps) {
+      creatingProjects.value = true
+      try {
+        const { data } = await api.post('/ai/next-steps', {
+          next_steps: steps,
+          period_date: form.value.period_date,
+        }, { timeout: 60000 })
+        const drafts = data.drafts || []
+        if (drafts.length) {
+          const { data: applied } = await api.post('/ai/apply', {
+            items: drafts.map((d) => ({ kind: d.kind, payload: d.payload })),
+          })
+          // 写一个标记，列表页回来后显示提示
+          sessionStorage.setItem('review_created_projects', String(applied.count || 0))
+        }
+      } catch (e) {
+        // AI 建项目失败不影响复盘保存，静默放过
+        console.warn('自动建项目失败', e)
+      } finally {
+        creatingProjects.value = false
+      }
     }
     router.push('/reviews')
   } finally {
@@ -140,7 +168,7 @@ async function remove() {
       <div class="form-actions">
         <button class="btn" @click="router.push('/reviews')">取消</button>
         <button v-if="isEdit" class="btn btn-danger" @click="remove">删除</button>
-        <button class="btn btn-primary" @click="save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
+        <button class="btn btn-primary" @click="save" :disabled="saving || creatingProjects">{{ creatingProjects ? '正在建项目...' : saving ? '保存中...' : '保存' }}</button>
       </div>
     </div>
 

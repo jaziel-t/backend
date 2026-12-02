@@ -10,12 +10,13 @@ const md = new MarkdownIt({ breaks: true, linkify: true })
 
 const expanded = ref(false)
 const modes = [
+  { key: 'auto', label: '自动识别' },
   { key: 'general', label: '问问 AI' },
   { key: 'learning_path', label: '学习路径' },
   { key: 'bottleneck', label: '卡点分析' },
   { key: 'review', label: '写复盘' },
 ]
-const mode = ref('general')
+const mode = ref('auto')
 const input = ref('')
 const sending = ref(false)
 const error = ref('')
@@ -24,10 +25,13 @@ const drafts = ref([])    // { id, kind, action, payload, reason, confidence, ch
 const applying = ref(false)
 const applyResult = ref('')
 const chatBox = ref(null)
+const lastIntent = ref('')  // AI 判断出的意图，仅 auto 模式显示
 
 const checkedDrafts = computed(() => drafts.value.filter((d) => d.checked))
-const kindLabel = { project: '项目', milestone: '里程碑', study_task: '学习任务', skill: '技能', note: '笔记' }
-const kindColor = { project: 'blue', milestone: 'green', study_task: 'blue', skill: 'purple', note: 'orange' }
+const kindLabel = { project: '项目', milestone: '里程碑', study_task: '学习任务', skill: '技能', note: '笔记', schedule_item: '排期' }
+const kindColor = { project: 'blue', milestone: 'green', study_task: 'blue', skill: 'purple', note: 'orange', schedule_item: 'green' }
+const intentLabel = { schedule: '排期', review: '复盘', study: '学习', bottleneck: '卡点分析', general: '一般建议' }
+const todayStr = new Date().toISOString().slice(0, 10)
 
 function expand() {
   expanded.value = true
@@ -39,6 +43,7 @@ function collapse() {
 function switchMode(key) {
   mode.value = key
   error.value = ''
+  lastIntent.value = ''
   if (key === 'review') {
     input.value = input.value || '帮我根据最近的进展写一份复盘'
   }
@@ -62,6 +67,7 @@ async function send() {
   sending.value = true
   error.value = ''
   applyResult.value = ''
+  lastIntent.value = ''
   input.value = ''
   messages.value.push({ role: 'user', content: text })
   const history = messages.value.slice(-5, -1).map((m) => ({ role: m.role, content: m.content }))
@@ -75,8 +81,13 @@ async function send() {
 
     messages.value.push({ role: 'assistant', content: data.reply || '（没有回复）' })
 
-    if (mode.value === 'review') {
-      // 复盘草稿直接存起来跳到编辑页，不走草稿卡片
+    // 意图提示：仅自动模式显示，让用户知道 AI 听懂成什么了
+    if (mode.value === 'auto' && data.intent) {
+      lastIntent.value = intentLabel[data.intent] || data.intent
+    }
+
+    // 复盘：手动选「写复盘」或自动模式识别为 review，都跳编辑页
+    if (mode.value === 'review' || (mode.value === 'auto' && data.intent === 'review')) {
       const raw = (data.drafts || []).find((d) => d.kind === 'note')
       const draft = raw ? raw.payload : {}
       sessionStorage.setItem('ai_review_draft', JSON.stringify({
@@ -86,10 +97,15 @@ async function send() {
       }))
       router.push('/reviews/new')
     } else {
-      drafts.value = (data.drafts || []).map((d) => ({
-        ...d,
-        checked: d.confidence !== 'low',
-      }))
+      drafts.value = (data.drafts || []).map((d) => {
+        const payload = { ...d.payload }
+        // 排期草稿补默认日期和时段，避免采纳时校验失败
+        if (d.kind === 'schedule_item') {
+          if (!payload.schedule_date) payload.schedule_date = todayStr
+          if (!['morning', 'afternoon', 'evening'].includes(payload.slot)) payload.slot = 'morning'
+        }
+        return { ...d, payload, checked: d.confidence !== 'low' }
+      })
     }
   } catch (e) {
     error.value = errorText(e)
@@ -177,12 +193,13 @@ function onKeydown(e) {
 
       <div ref="chatBox" class="ai-chat">
         <div v-if="!messages.length" class="ai-welcome">
-          {{ mode === 'review' ? '点发送就根据最近的进展起草一篇复盘' : mode === 'bottleneck' ? '我帮你看看哪些事拖久了' : mode === 'learning_path' ? '说说你想学什么，或者我直接给建议' : '有什么想做的、想学的，直接说' }}
+          {{ mode === 'auto' ? '直接说你想做什么，我会自己判断是排期、复盘还是建议' : mode === 'review' ? '点发送就根据最近的进展起草一篇复盘' : mode === 'bottleneck' ? '我帮你看看哪些事拖久了' : mode === 'learning_path' ? '说说你想学什么，或者我直接给建议' : '有什么想做的、想学的，直接说' }}
         </div>
         <div v-for="(msg, i) in messages" :key="i" class="ai-msg" :class="msg.role">
           <div v-if="msg.role === 'user'" class="bubble user-bubble">{{ msg.content }}</div>
           <div v-else class="bubble ai-bubble md-body" v-html="md.render(msg.content)"></div>
         </div>
+        <div v-if="lastIntent" class="intent-hint">已识别为「{{ lastIntent }}」<span v-if="lastIntent === '排期' || lastIntent === '复盘'"> · 已按对应方式处理</span></div>
         <div v-if="sending" class="ai-typing"><span></span><span></span><span></span></div>
       </div>
 
@@ -208,7 +225,15 @@ function onKeydown(e) {
               <span v-if="d.confidence === 'low'" class="draft-low">建议再想想</span>
             </div>
             <input class="draft-title-input" v-model="d.payload.title" placeholder="标题" />
-            <input v-if="d.payload.due_date !== undefined" class="draft-date-input" type="date" v-model="d.payload.due_date" />
+            <div v-if="d.kind === 'schedule_item'" class="draft-sched">
+              <select class="draft-slot" v-model="d.payload.slot">
+                <option value="morning">上午</option>
+                <option value="afternoon">下午</option>
+                <option value="evening">晚上</option>
+              </select>
+              <input class="draft-date-input" type="date" v-model="d.payload.schedule_date" />
+            </div>
+            <input v-else-if="d.payload.due_date !== undefined" class="draft-date-input" type="date" v-model="d.payload.due_date" />
             <div v-if="d.reason" class="draft-reason">{{ d.reason }}</div>
           </div>
         </div>
@@ -319,6 +344,10 @@ function onKeydown(e) {
 .ai-bubble :deep(p) { margin: 0 0 6px; }
 .ai-bubble :deep(p:last-child) { margin-bottom: 0; }
 
+.intent-hint {
+  align-self: center; font-size: 11px; color: var(--primary);
+  background: var(--primary-soft); padding: 4px 10px; border-radius: 12px;
+}
 .ai-typing { display: flex; gap: 4px; padding: 6px 2px; }
 .ai-typing span {
   width: 6px; height: 6px; border-radius: 50%; background: var(--text-soft);
@@ -366,6 +395,13 @@ function onKeydown(e) {
 .draft-title-input:focus, .draft-date-input:focus { border-bottom-color: var(--primary); }
 .draft-date-input { font-size: 12px; color: var(--text-soft); font-weight: 400; }
 .draft-reason { font-size: 11px; color: var(--text-soft); line-height: 1.4; }
+.draft-sched { display: flex; align-items: center; gap: 8px; }
+.draft-slot {
+  border: 1px solid var(--separator); border-radius: 8px;
+  padding: 3px 8px; font-size: 12px; background: var(--surface); color: var(--text);
+  outline: none;
+}
+.draft-sched .draft-date-input { flex: 1; min-width: 0; }
 .draft-apply { width: 100%; margin-top: 4px; }
 .apply-result { font-size: 12px; color: var(--success); text-align: center; margin-top: 8px; }
 

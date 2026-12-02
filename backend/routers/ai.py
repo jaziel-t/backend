@@ -11,10 +11,10 @@ from database import get_db
 from models import Project, Milestone, StudyTask, StudyNote, Skill, Review, Schedule, AiSetting
 from schemas import (
     ChatRequest, ChatResponse, DraftItem, ApplyRequest, ApplyResponse, ApplyResult,
-    ReviewDraftRequest, AiSettingOut, AiSettingUpdate,
+    ReviewDraftRequest, AiSettingOut, AiSettingUpdate, NextStepsRequest,
 )
 from ai_client import chat_json, AiError, is_configured
-from ai_context import build_messages
+from ai_context import build_messages, build_next_steps_messages
 
 router = APIRouter(prefix="/api/ai", tags=["AI 助手"])
 
@@ -31,7 +31,8 @@ KIND_MAP = {
     "schedule_item": (Schedule, "ScheduleCreate"),
 }
 
-VALID_MODES = {"general", "learning_path", "bottleneck", "brief", "review", "schedule"}
+VALID_MODES = {"auto", "general", "learning_path", "bottleneck", "brief", "review", "schedule"}
+VALID_INTENTS = {"schedule", "review", "study", "bottleneck", "general"}
 
 
 def _ai_error_handler(err: AiError):
@@ -40,7 +41,7 @@ def _ai_error_handler(err: AiError):
 
 @router.post("/chat", response_model=ChatResponse)
 def chat(data: ChatRequest, db: Session = Depends(get_db)):
-    mode = data.mode if data.mode in VALID_MODES else "general"
+    mode = data.mode if data.mode in VALID_MODES else "auto"
     # 复盘模式走专门的草稿逻辑，但同样复用 chat 通道
     context_mode = "review_draft" if mode == "review" else mode
     try:
@@ -49,6 +50,10 @@ def chat(data: ChatRequest, db: Session = Depends(get_db)):
     except AiError as err:
         _ai_error_handler(err)
 
+    # AI 判断出的意图，非法值回退到 general
+    intent = result.get("intent")
+    if intent not in VALID_INTENTS:
+        intent = "general"
     reply = str(result.get("reply", "")) or "我这次没想好怎么说，换个问法试试？"
     drafts = []
     for raw in result.get("drafts", []) or []:
@@ -71,7 +76,7 @@ def chat(data: ChatRequest, db: Session = Depends(get_db)):
             reason=str(raw.get("reason") or "")[:200],
             confidence=confidence,
         ))
-    return ChatResponse(reply=reply, drafts=drafts)
+    return ChatResponse(reply=reply, drafts=drafts, intent=intent)
 
 
 @router.get("/brief")
@@ -93,6 +98,44 @@ def brief(force: int = 0, db: Session = Depends(get_db)):
 
     _brief_cache[today] = text
     return {"text": text, "date": today, "cached": False}
+
+
+@router.post("/next-steps")
+def next_steps(data: NextStepsRequest, db: Session = Depends(get_db)):
+    """把复盘的「下一步计划」拆成项目草稿，前端确认后走 /apply 落库。"""
+    text = (data.next_steps or "").strip()
+    if not text:
+        return {"drafts": []}
+    period = (data.period_date or date.today()).isoformat()
+    try:
+        messages = build_next_steps_messages(db, text, period)
+        result = chat_json(messages, max_tokens=1200)
+    except AiError as err:
+        _ai_error_handler(err)
+
+    drafts = []
+    for raw in result.get("projects", []) or []:
+        if not isinstance(raw, dict):
+            continue
+        name = str(raw.get("name") or "").strip()
+        if not name:
+            continue
+        drafts.append(DraftItem(
+            id=f"ns{len(drafts) + 1}",
+            kind="project",
+            action="create",
+            payload={
+                "name": name[:100],
+                "description": str(raw.get("description") or "")[:500],
+                "status": "规划中",
+                "priority": raw.get("priority") if raw.get("priority") in ("高", "中", "低") else "中",
+                "start_date": raw.get("start_date"),
+                "target_date": raw.get("target_date"),
+            },
+            reason="来自复盘下一步计划",
+            confidence="medium",
+        ))
+    return {"drafts": drafts}
 
 
 @router.post("/review-draft")

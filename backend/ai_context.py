@@ -16,6 +16,7 @@ SYSTEM_PROMPT = """你是一个个人效率与学习规划助手，服务于一�
 
 你的输出必须是合法 JSON，且只输出 JSON 本身，不要包裹在 ``` 代码块里。格式如下：
 {{
+  "intent": "general",
   "reply": "这里写口语化的建议，可以用 Markdown。先说结论，再给理由，控制在三到六句话。如果给了草稿，末尾提醒用户在下方卡片勾选采纳。",
   "drafts": [
     {{
@@ -44,6 +45,15 @@ drafts 里的硬规则，违反会导致程序报错：
 - skill: {{"name": 字符串必填, "category": 字符串可选, "level": 1, "target_level": 5, "progress": 0, "description": 字符串可选}}
 - note: {{"title": 字符串必填, "source": 字符串可选, "category": 字符串可选, "content": 字符串可选, "tags": 字符串可选}}
 - schedule_item: {{"title": 字符串必填, "slot": "morning/afternoon/evening 之一", "schedule_date": 今天日期, "note": 一句话说明可选, "status": "待办", "source": "ai"}}
+
+关于 intent 字段：先判断用户这句话到底想干什么，填下面五个值之一，它决定程序接下来走哪条路：
+- "schedule"：排今天/明天的计划、安排时间、把事分到上午下午晚上 → 只生成 schedule_item 草稿
+- "review"：写复盘、总结、反思、日报周报 → 生成一条 kind 为 note 的草稿，payload.content 放完整复盘 Markdown（含总结、完成事项、阻碍、下一步四段）
+- "study"：想学什么、学习路径、提升技能、考证 → 生成 study_task 或 skill 草稿
+- "bottleneck"：卡点、逾期、拖延、风险、哪里卡住了 → 指出问题并生成补救草稿
+- "general"：其他建议、闲聊、单纯问答 → 按需生成 project/milestone/study_task/note 草稿，或不生成
+
+判断凭用户这句话的动词和意图，不要按模式名称硬套。用户说"帮我排今天的计划"就是 schedule，说"总结下这周"就是 review。drafts 里的 kind 必须和 intent 对得上。
 
 你的任务：{task}
 """
@@ -132,23 +142,37 @@ def build_context(db, mode: str) -> str:
         ) or "无"))
 
     elif mode == "schedule":
-        # AI 一键排期用：把今天能安排的事摆出来，不带长文本
+        # AI 一键排期用：把项目、学习、作息的信息摆出来，让 AI 有依据地排
+        # 进行中和规划中的项目都纳入，规划中的标出来让 AI 决定要不要启动
+        active = [p for p in projects if p.status in ("进行中", "规划中")]
+        parts.append("项目：" + ("；".join(
+            f"「{p.name}」[{p.status}] 优先级{p.priority or '中'} 截止{_fmt_date(p.target_date)}" for p in active[:8]
+        ) if active else "无"))
         pending = []
-        for p in projects[:10]:
-            if p.status != "进行中":
-                continue
+        for p in active[:10]:
             for m in (p.milestones or []):
                 if m.status != "完成":
-                    pending.append(f"{m.title}(项目「{p.name}」截止{_fmt_date(m.due_date)})")
+                    tag = "已逾期" if (m.due_date and m.due_date < today) else "待办"
+                    pending.append(f"{tag}「{m.title}」(项目{p.name} 截止{_fmt_date(m.due_date)})")
         parts.append("项目待办节点：" + ("；".join(pending[:12]) if pending else "无"))
         tasks = db.query(StudyTask).filter(StudyTask.status != "完成").order_by(StudyTask.due_date.asc()).limit(10).all()
         parts.append("未完成学习任务：" + ("；".join(
             f"{t.title}[{t.status}] 截止{_fmt_date(t.due_date)}" for t in tasks
         ) if tasks else "无"))
+        skills = db.query(Skill).order_by(Skill.progress.desc()).limit(6).all()
+        parts.append("在学技能：" + ("；".join(
+            f"{s.name}(进度{s.progress}%, 目标Lv{s.target_level})" for s in skills
+        ) if skills else "无"))
         checkins = db.query(Checkin).order_by(Checkin.checkin_date.desc()).limit(3).all()
         parts.append("最近打卡：" + ("；".join(
             f"{c.checkin_date} {c.duration}分钟" for c in checkins
         ) if checkins else "无"))
+        # 今天已有排期，避免 AI 重复排同一件事
+        from models import Schedule
+        planned = db.query(Schedule).filter(Schedule.schedule_date == today).all()
+        parts.append("今天已排：" + ("；".join(
+            f"{ {'morning':'上午','afternoon':'下午','evening':'晚上'}.get(s.slot, s.slot) }-{s.title}" for s in planned[:12]
+        ) if planned else "无"))
 
     elif mode == "review_draft":
         week_ago = today - timedelta(days=7)
@@ -164,6 +188,39 @@ def build_context(db, mode: str) -> str:
         parts.append("已完成的学习任务：" + ("；".join(t.title for t in done_tasks) if done_tasks else "无"))
         last = db.query(Review).order_by(Review.period_date.desc()).first()
         parts.append("上一条复盘总结：" + (clip(last.summary, 100) if last and last.summary else "无"))
+
+    elif mode == "auto":
+        # 自动模式：不知道用户要问什么，给一份精简但较全的现状，让 AI 自己挑着用
+        if projects:
+            block = []
+            for p in projects[:8]:
+                pending = [m for m in (p.milestones or []) if m.status != "完成"]
+                over = [m for m in pending if m.due_date and m.due_date < today]
+                detail = f"项目「{p.name}」id={p.id} {p.status} 截止{_fmt_date(p.target_date)}"
+                if over:
+                    detail += "，逾期：" + "、".join(m.title for m in over[:2])
+                elif pending:
+                    detail += "，待办：" + "、".join(m.title for m in pending[:3])
+                block.append(detail)
+            parts.append("我的项目：" + "；".join(block))
+        else:
+            parts.append("我的项目：暂无")
+        tasks = db.query(StudyTask).filter(StudyTask.status != "完成").order_by(StudyTask.due_date.asc()).limit(10).all()
+        parts.append("未完成学习任务：" + ("；".join(
+            f"{t.title}[{t.status}] 截止{_fmt_date(t.due_date)}" for t in tasks
+        ) if tasks else "无"))
+        skills = db.query(Skill).order_by(Skill.progress.desc()).limit(8).all()
+        parts.append("技能：" + ("；".join(
+            f"{s.name}(Lv{s.level}/{s.target_level}, {s.progress}%)" for s in skills
+        ) if skills else "无"))
+        checkins = db.query(Checkin).order_by(Checkin.checkin_date.desc()).limit(3).all()
+        parts.append("最近打卡：" + ("；".join(
+            f"{c.checkin_date} {c.duration}分钟 {clip(c.content, 40)}" for c in checkins
+        ) if checkins else "无"))
+        reviews = db.query(Review).order_by(Review.period_date.desc()).limit(2).all()
+        parts.append("最近复盘：" + ("；".join(
+            clip(r.summary, 60) for r in reviews if r.summary
+        ) or "无"))
 
     else:  # general
         if projects:
@@ -198,13 +255,62 @@ def build_context(db, mode: str) -> str:
 
 
 TASK_DESCRIPTIONS = {
+    "auto": "这是自动模式。先根据【我要问的】里的用户原话判断意图，填好 intent 字段，再严格按 intent 对应的规则生成草稿。不要因为【我的现状】里有某类数据就生成对应草稿，一切以用户这句话想干什么为准。判断不出就填 general。",
     "general": "根据用户说的话，结合他的现状给出建议。如果他提到的目标可以拆解成具体条目，就生成相应草稿。",
     "learning_path": "根据用户的技能和任务进度，建议下一步该学什么、怎么排优先级，并生成学习任务或技能草稿。",
     "bottleneck": "找出逾期或快要到期的项目和任务，指出风险，给出能落地的补救草稿。",
     "brief": "用一句话总结今天最值得关注的事，包括重点和风险。这句话会直接显示在首页，不要超过 60 个字。drafts 必须返回空数组。",
     "review_draft": "根据近期数据，生成一篇复盘草稿。把内容分别写进 reply 之外，用 drafts 里的一条 kind 为 note 的记录承载，payload 的 content 字段放完整复盘 Markdown（含总结、完成事项、阻碍、下一步四段）。同时 reply 写一句提示。",
-    "schedule": "根据用户的现状和【关于我】里的背景，把今天的事排进上午/下午/晚上三档。一条任务一条 schedule_item 草稿，slot 按作息合理分配，别把三档塞满，总量控制在 3 到 6 条。reply 里用一句话说排期思路。",
+    "schedule": "根据项目优先级、逾期的待办节点、学习任务和【关于我】里的作息，把今天的事排进上午/下午/晚上三档。难的、逾期的高优先级放上午，学习类放精力好的时段，轻松的放晚上。一条任务一条 schedule_item 草稿，跳过「今天已排」里已有的事，别重复。别把三档塞满，总量 3 到 6 条。reply 里用一句话说排期思路。",
 }
+
+
+def build_next_steps_messages(db, next_steps: str, period_date: str) -> list:
+    """把复盘里的「下一步计划」拆成项目草稿。
+
+    和用户聊天用的通用 prompt 分开：这里任务单一，规则更硬，避免 AI 顺手生成别的类型。
+    三个硬约束：只提大目标、日期只从原文读、没写日期就留空。
+    """
+    from models import AiSetting
+
+    setting = db.query(AiSetting).filter(AiSetting.key == "profile").first()
+    profile = clip(setting.content, 1500) if setting and setting.content else "暂无补充信息"
+
+    system = f"""你是一个项目拆解助手，服务于一位用本平台管理项目的人。
+你的唯一任务：从用户写的「下一步计划」里，挑出值得作为项目跟进的大目标，输出项目草稿。
+
+【关于我】
+{profile}
+
+硬规则，违反会让程序报错或把项目列表搞乱：
+1. 只提取大目标。像「上线随访系统」「准备AI产品经理面试作品集」这种跨多步、要持续推进的算大目标；像「回复邮件」「买本书」这种零散小事不要提取。拿不准就宁可不提。
+2. 最多 5 个项目。没有值得建的就返回空数组 projects: []，不要硬凑。
+3. 每条项目名称要简洁具体，直接从原文提炼，不要编造原文没提过的目标。
+4. 日期只能从原文明确出现的时间词推算，参考基准日期 {period_date}：
+   - 原文写「下周三」「下周」→ 算出具体日期填进 target_date
+   - 原文写「月底前」→ 算当月最后一天
+   - 原文完全没提时间 → start_date 和 target_date 都填 null，绝对不要自己编一个日期
+5. 日期格式必须是 YYYY-MM-DD。
+6. priority 只能是「高」「中」「低」之一，原文没强调紧急就填「中」。
+7. status 固定「规划中」，description 可选，是从原文摘的一句补充说明，没有就留空字符串。
+8. 不要把「继续」「跟进」这类没有具体目标的空话建成项目。
+
+输出必须是合法 JSON，只输出 JSON 本身，不要包裹代码块：
+{{
+  "projects": [
+    {{
+      "name": "字符串必填",
+      "description": "字符串可选",
+      "status": "规划中",
+      "priority": "中",
+      "start_date": "YYYY-MM-DD 或 null",
+      "target_date": "YYYY-MM-DD 或 null"
+    }}
+  ]
+}}
+"""
+    user = f"【下一步计划原文】\n{next_steps}\n\n【这条复盘的日期】\n{period_date}"
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def build_messages(db, mode: str, user_message: str, history: list = None) -> list:

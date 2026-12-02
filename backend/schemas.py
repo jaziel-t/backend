@@ -232,6 +232,7 @@ class DraftItem(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     drafts: List[DraftItem] = []
+    intent: str = "general"
 
 
 class ApplyRequest(BaseModel):
@@ -246,6 +247,11 @@ class ApplyResult(BaseModel):
 class ApplyResponse(BaseModel):
     created: List[ApplyResult]
     count: int
+
+
+class NextStepsRequest(BaseModel):
+    next_steps: str
+    period_date: Optional[date] = None
 
 
 class ReviewDraftRequest(BaseModel):
