@@ -4,7 +4,8 @@
 
 - **项目**：项目进度追踪、里程碑节点、复盘记录（支持 Markdown）
 - **学习**：和项目独立的一套，含学习任务、读书笔记、技能追踪、每日打卡四个标签
-- **概览**：iOS 小组件拼贴式驾驶舱，聚合展示项目和学习的关键数据
+- **概览**：iOS 小组件拼贴式驾驶舱，聚合展示项目和学习的关键数据，还有一个折叠式 AI 助手
+- **AI 助手**：基于 Kimi 大模型，能根据现状给建议、做学习路径推荐、卡点分析、写复盘草稿、生成每日简报。AI 只生成草稿，你勾选确认后才会写入数据库
 
 技术栈是 Vue 3 + FastAPI + PostgreSQL（Supabase），本地开发自动用 SQLite，不用连云端也能跑。
 
@@ -75,9 +76,9 @@ Railway 免费版不用绑信用卡，GitHub 登录就能用，这是选它的�
 3. 点 **New Project** → **Deploy from GitHub repo**，授权后选刚才那个仓库
 4. 如果代码在 `backend` 子目录，进项目的 Settings 里找到 **Root Directory**，填 `backend`。这样 Railway 才知道去哪个目录找代码
 5. 因为仓库里已经有 `backend/railway.toml`，启动命令会自动配置好，不用手动填
-6. 进项目的 **Variables** 标签，加一条环境变量：
-   - Key: `DATABASE_URL`
-   - Value: 第一步复制的 Supabase 连接串
+6. 进项目的 **Variables** 标签，加两条环境变量：
+   - Key: `DATABASE_URL`，Value: 第一步复制的 Supabase 连接串
+   - Key: `MOONSHOT_API_KEY`，Value: 你的 Kimi 密钥（`sk-` 开头）。不填的话 AI 功能用不了，其他功能正常
 7. 等它自动构建部署完。**域名不会自动给你，要手动生成**：点进这个服务 → Settings → Networking → Generate Domain，点完会出现一条 `https://xxx.up.railway.app` 的地址，这就是后端地址，记下来
 8. 生成域名后，浏览器打开 `你的域名/docs` 验证一下，能看到接口文档页面就说明后端跑起来了
 
@@ -115,9 +116,15 @@ Railway 免费版不用绑信用卡，GitHub 登录就能用，这是选它的�
 
 ```
 DATABASE_URL=你的Supabase连接串
+MOONSHOT_API_KEY=你的Kimi密钥
 ```
 
-注意 `.env` 不要提交到 GitHub。
+第二行是 AI 功能要用的，不填也能跑其他功能。注意 `.env` 不要提交到 GitHub。
+
+**AI 功能没反应？**
+先看 `backend/.env` 里有没有填 `MOONSHOT_API_KEY`，填了要重启后端才生效。密钥去 Kimi 开放平台（platform.kimi.com）创建，国内平台支持支付宝充值，不用外卡。如果提示额度用完，去平台充一下。AI 回复偶尔会慢几秒，属正常现象。
+
+目前用的是 `kimi-k2.6`，并关掉了思考过程。这是实测后的选择：更高级的 K3 高速版经常返回"引擎过载"，k2.6 稳定很多，关掉思考后一般 2 秒左右就回，花费也更省。想换模型的话改 `backend/ai_client.py` 里的 `MODEL` 一行就行。另外首页的每日简报当天会缓存，想立刻重新生成点简报右边的刷新按钮。
 
 ## 目录说明
 
@@ -128,14 +135,16 @@ D:/LEX/project/
 │   ├── database.py        # 数据库连接（本地 SQLite / 云端 PostgreSQL 自动切换）
 │   ├── models.py          # 七张表的数据结构（项目 3 + 学习 4）
 │   ├── schemas.py         # 接口输入输出的数据结构
-│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习）
+│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / AI）
+│   ├── ai_client.py       # Kimi 调用封装
+│   ├── ai_context.py      # 上下文组装和提示词
 │   ├── requirements.txt
 │   ├── railway.toml       # Railway 部署配置
 │   └── .env.example
 ├── frontend/
 │   ├── src/
 │   │   ├── views/         # 六个页面（概览驾驶舱 / 项目 / 项目详情 / 学习 / 复盘列表 / 复盘编辑）
-│   │   ├── components/    # 节点和复盘卡片
+│   │   ├── components/    # 节点卡片、复盘卡片、AI 简报、AI 助手
 │   │   ├── api/           # 请求封装
 │   │   └── router/        # 路由
 │   ├── vercel.json

@@ -36,6 +36,17 @@ onMounted(async () => {
   if (isEdit.value) {
     const { data: review } = await api.get(`/reviews/${route.params.id}`)
     form.value = { ...review, project_id: review.project_id || '' }
+  } else {
+    // AI 生成的复盘草稿，读一次就清掉
+    const cached = sessionStorage.getItem('ai_review_draft')
+    if (cached) {
+      try {
+        form.value = { ...form.value, ...JSON.parse(cached) }
+      } catch (e) {
+        // 草稿坏了就忽略
+      }
+      sessionStorage.removeItem('ai_review_draft')
+    }
   }
 })
 

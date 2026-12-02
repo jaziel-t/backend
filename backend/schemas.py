@@ -210,3 +210,45 @@ class CheckinOut(ORMBase, CheckinBase):
     id: str
     created_at: datetime
     updated_at: datetime
+
+
+# ---------- AI 助手 ----------
+
+class ChatRequest(BaseModel):
+    message: str
+    mode: str = "general"
+    history: List[dict] = []
+
+
+class DraftItem(BaseModel):
+    id: str = ""
+    kind: str
+    action: str = "create"
+    payload: dict
+    reason: Optional[str] = None
+    confidence: str = "medium"
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    drafts: List[DraftItem] = []
+
+
+class ApplyRequest(BaseModel):
+    items: List[DraftItem]
+
+
+class ApplyResult(BaseModel):
+    kind: str
+    id: str
+
+
+class ApplyResponse(BaseModel):
+    created: List[ApplyResult]
+    count: int
+
+
+class ReviewDraftRequest(BaseModel):
+    review_type: str = "每日"
+    period_date: Optional[date] = None
+    project_id: Optional[str] = None

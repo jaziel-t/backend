@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
+import AiBrief from '../components/AiBrief.vue'
+import AiAssistant from '../components/AiAssistant.vue'
 
 const router = useRouter()
 const projects = ref([])
@@ -76,24 +78,36 @@ function ringOffset(pct) {
   return c - (pct / 100) * c
 }
 
+async function loadData() {
+  const [p, r, st, c, s] = await Promise.all([
+    api.get('/projects'),
+    api.get('/reviews'),
+    api.get('/study/stats'),
+    api.get('/study/checkins', { params: { limit: 7 } }),
+    api.get('/study/skills'),
+  ])
+  projects.value = p.data
+  reviews.value = r.data.slice(0, 3)
+  stats.value = st.data
+  checkins.value = c.data
+  skills.value = s.data
+}
+
 onMounted(async () => {
   try {
-    const [p, r, st, c, s] = await Promise.all([
-      api.get('/projects'),
-      api.get('/reviews'),
-      api.get('/study/stats'),
-      api.get('/study/checkins', { params: { limit: 7 } }),
-      api.get('/study/skills'),
-    ])
-    projects.value = p.data
-    reviews.value = r.data.slice(0, 3)
-    stats.value = st.data
-    checkins.value = c.data
-    skills.value = s.data
+    await loadData()
   } finally {
     loading.value = false
   }
 })
+
+async function onAiApplied() {
+  try {
+    await loadData()
+  } catch (e) {
+    // 刷新失败不影响已有数据
+  }
+}
 </script>
 
 <template>
@@ -128,6 +142,8 @@ onMounted(async () => {
     <div v-if="loading" class="loading">加载中...</div>
 
     <template v-else>
+      <AiBrief />
+
       <div class="widget-grid">
         <!-- 打卡主组件 -->
         <router-link to="/study" class="widget widget-hero">
@@ -249,6 +265,9 @@ onMounted(async () => {
             </div>
           </div>
         </router-link>
+
+        <!-- AI 助手 -->
+        <AiAssistant @applied="onAiApplied" />
       </div>
     </template>
   </div>
