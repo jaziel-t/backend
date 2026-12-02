@@ -1,7 +1,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '../api'
 import MarkdownIt from 'markdown-it'
+
+const route = useRoute()
 
 const md = new MarkdownIt({ breaks: true, linkify: true })
 
@@ -139,7 +142,23 @@ function fmtDate(d) {
 
 const avgProgress = computed(() => stats.value.skill_avg_progress || 0)
 
-onMounted(loadAll)
+onMounted(() => {
+  loadAll()
+  const target = route.query.new
+  if (target === 'task') {
+    tab.value = 'tasks'
+    openTask(null)
+  } else if (target === 'note') {
+    tab.value = 'notes'
+    openNote(null)
+  } else if (target === 'skill') {
+    tab.value = 'skills'
+    openSkill(null)
+  } else if (target === 'checkin') {
+    tab.value = 'checkins'
+    openCheckin(null)
+  }
+})
 </script>
 
 <template>

@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '../api'
+
+const route = useRoute()
 
 const projects = ref([])
 const loading = ref(true)
@@ -77,7 +80,10 @@ async function remove(p) {
   await load()
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  if (route.query.new === '1') openCreate()
+})
 </script>
 
 <template>

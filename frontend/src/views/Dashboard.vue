@@ -1,13 +1,37 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '../api'
 
+const router = useRouter()
 const projects = ref([])
 const reviews = ref([])
 const stats = ref({})
 const checkins = ref([])
 const skills = ref([])
 const loading = ref(true)
+
+// 加号展开菜单
+const menuOpen = ref(false)
+const quickActions = [
+  { key: 'project', label: '新建项目', hint: '追踪一个目标', to: '/projects?new=1', color: 'blue',
+    icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+  { key: 'study', label: '新建学习', hint: '加个学习任务', to: '/study?new=task', color: 'orange',
+    icon: '<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8"/>' },
+  { key: 'review', label: '写复盘', hint: '记录一下', to: '/reviews/new', color: 'green',
+    icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>' },
+]
+
+function runAction(action) {
+  menuOpen.value = false
+  router.push(action.to)
+}
+
+function onDocClick(e) {
+  if (menuOpen.value && !e.target.closest('.quick-menu-wrap')) menuOpen.value = false
+}
+onMounted(() => document.addEventListener('click', onDocClick))
+onUnmounted(() => document.removeEventListener('click', onDocClick))
 
 const activeProjects = computed(() => projects.value.filter((p) => p.status === '进行中'))
 const allMilestones = computed(() => projects.value.flatMap((p) => p.milestones || []))
@@ -80,9 +104,25 @@ onMounted(async () => {
         <h1 class="dash-title">概览</h1>
         <div class="dash-date">{{ todayLabel }}</div>
       </div>
-      <router-link to="/reviews/new" class="quick-write" title="写复盘">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-      </router-link>
+      <div class="quick-menu-wrap">
+        <transition name="menu">
+          <div v-if="menuOpen" class="quick-menu">
+            <button v-for="a in quickActions" :key="a.key" class="quick-menu-item" @click="runAction(a)">
+              <span class="qm-icon" :class="a.color">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="a.icon"></svg>
+              </span>
+              <span class="qm-text">
+                <span class="qm-label">{{ a.label }}</span>
+                <span class="qm-hint">{{ a.hint }}</span>
+              </span>
+              <svg class="qm-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </transition>
+        <button class="quick-write" :class="{ open: menuOpen }" @click="menuOpen = !menuOpen" title="新建">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">加载中...</div>
@@ -228,16 +268,69 @@ onMounted(async () => {
 .dash-title { margin: 2px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.15; }
 .dash-date { font-size: 13px; color: var(--text-soft); }
 
+.quick-menu-wrap { position: relative; margin-top: 6px; }
+
 .quick-write {
+  position: relative;
+  z-index: 2;
   width: 42px; height: 42px; border-radius: 50%;
   background: var(--primary); color: #fff;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
-  transition: transform 0.12s, opacity 0.12s;
-  margin-top: 6px;
+  transition: transform 0.22s, background 0.2s;
+  margin-left: auto;
 }
-.quick-write:active { transform: scale(0.9); opacity: 0.8; }
-.quick-write svg { width: 22px; height: 22px; }
+.quick-write svg { width: 22px; height: 22px; transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+.quick-write.open { background: #1c1c1e; transform: rotate(90deg); }
+.quick-write:active { transform: scale(0.9); }
+.quick-write.open:active { transform: rotate(90deg) scale(0.9); }
+
+.quick-menu {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  width: 218px;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 5px;
+  z-index: 1;
+  transform-origin: top right;
+}
+
+.quick-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 11px;
+  transition: background 0.14s;
+}
+.quick-menu-item:hover { background: rgba(118, 118, 128, 0.09); }
+.quick-menu-item:active { background: rgba(118, 118, 128, 0.16); }
+
+.qm-icon {
+  flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+}
+.qm-icon svg { width: 18px; height: 18px; }
+.qm-icon.blue { background: var(--primary-soft); color: var(--primary); }
+.qm-icon.orange { background: var(--warning-soft); color: var(--warning); }
+.qm-icon.green { background: var(--success-soft); color: var(--success); }
+
+.qm-text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px; }
+.qm-label { font-size: 14px; font-weight: 600; color: var(--text); }
+.qm-hint { font-size: 11px; color: var(--text-soft); }
+.qm-arrow { flex-shrink: 0; width: 14px; height: 14px; color: #c7c7cc; }
+
+.menu-enter-active { transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
+.menu-leave-active { transition: opacity 0.12s ease, transform 0.14s ease; }
+.menu-enter-from, .menu-leave-to { opacity: 0; transform: scale(0.9) translateY(-6px); }
 
 .widget-grid {
   display: grid;
