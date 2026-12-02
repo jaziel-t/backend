@@ -72,7 +72,8 @@ Railway 免费版不用绑信用卡，GitHub 登录就能用，这是选它的�
 6. 进项目的 **Variables** 标签，加一条环境变量：
    - Key: `DATABASE_URL`
    - Value: 第一步复制的 Supabase 连接串
-7. 等它自动构建部署完。进 Settings 找到生成的域名，类似 `https://xxx.up.railway.app`，记下来
+7. 等它自动构建部署完。**域名不会自动给你，要手动生成**：点进这个服务 → Settings → Networking → Generate Domain，点完会出现一条 `https://xxx.up.railway.app` 的地址，这就是后端地址，记下来
+8. 生成域名后，浏览器打开 `你的域名/docs` 验证一下，能看到接口文档页面就说明后端跑起来了
 
 几个注意点：
 
