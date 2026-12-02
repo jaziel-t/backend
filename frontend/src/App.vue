@@ -13,6 +13,7 @@ const route = useRoute()
       <nav class="segmented nav">
         <router-link to="/" :class="{ active: route.path === '/' }">概览</router-link>
         <router-link to="/projects" :class="{ active: route.path.startsWith('/projects') }">项目</router-link>
+        <router-link to="/study" :class="{ active: route.path.startsWith('/study') }">学习</router-link>
         <router-link to="/reviews" :class="{ active: route.path.startsWith('/reviews') }">复盘</router-link>
       </nav>
     </header>

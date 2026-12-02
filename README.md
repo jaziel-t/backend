@@ -1,6 +1,12 @@
 # 个人工作进度管理平台
 
-一个网页版的项目进度和复盘管理工具，自己一个人用。技术栈是 Vue 3 + FastAPI + PostgreSQL（Supabase）。
+一个网页版的个人管理平台，自己一个人用，iOS 风格界面，手机浏览器打开就能用。包含三块内容：
+
+- **项目**：项目进度追踪、里程碑节点、复盘记录（支持 Markdown）
+- **学习**：和项目独立的一套，含学习任务、读书笔记、技能追踪、每日打卡四个标签
+- **概览**：iOS 小组件拼贴式驾驶舱，聚合展示项目和学习的关键数据
+
+技术栈是 Vue 3 + FastAPI + PostgreSQL（Supabase），本地开发自动用 SQLite，不用连云端也能跑。
 
 ## 本地启动
 
@@ -32,7 +38,7 @@ npm run dev
 
 ### 第一步：Supabase 数据库
 
-已经在 Supabase 建好项目和三张表了，不用再动。找到连接串：
+已经在 Supabase 建好项目，一共七张表（projects / milestones / reviews 三张项目相关，study_tasks / study_notes / skills / checkins 四张学习相关），不用再动。找到连接串：
 
 打开你的项目，看页面**右上角**（项目名旁边），有个 **Connect** 按钮，点它。
 
@@ -58,7 +64,7 @@ DATABASE_URL=你的连接串
 
 然后启动后端，能正常读写数据就说明串没问题。这个文件已经在 `.gitignore` 里排除了，不会被传到 GitHub，但日常还是别随便发给别人。
 
-本项目已经用这套配置实测通过：连接成功，PostgreSQL 17，三张表齐全，增删改查正常。
+本项目已经用这套配置实测通过：连接成功，PostgreSQL 17，七张表齐全，增删改查正常。
 
 ### 第二步：Railway 部署后端
 
@@ -120,15 +126,15 @@ D:/LEX/project/
 ├── backend/
 │   ├── main.py            # 应用入口
 │   ├── database.py        # 数据库连接（本地 SQLite / 云端 PostgreSQL 自动切换）
-│   ├── models.py          # 三张表的数据结构
+│   ├── models.py          # 七张表的数据结构（项目 3 + 学习 4）
 │   ├── schemas.py         # 接口输入输出的数据结构
-│   ├── routers/           # 接口按模块分组
+│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习）
 │   ├── requirements.txt
 │   ├── railway.toml       # Railway 部署配置
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── views/         # 五个页面
+│   │   ├── views/         # 六个页面（概览驾驶舱 / 项目 / 项目详情 / 学习 / 复盘列表 / 复盘编辑）
 │   │   ├── components/    # 节点和复盘卡片
 │   │   ├── api/           # 请求封装
 │   │   └── router/        # 路由

@@ -75,3 +75,62 @@ class Review(Base):
     created_at = ts_column()
 
     project = relationship("Project", back_populates="reviews")
+
+
+class StudyTask(Base):
+    """学习任务 / 课程章节进度"""
+    __tablename__ = "study_tasks"
+
+    id = uuid_column()
+    title = Column(String(200), nullable=False)
+    category = Column(String(50), nullable=True)
+    description = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="待学")
+    progress = Column(Integer, nullable=False, default=0)
+    due_date = Column(Date, nullable=True)
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_at = ts_column()
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+
+
+class StudyNote(Base):
+    """读书 / 文章笔记"""
+    __tablename__ = "study_notes"
+
+    id = uuid_column()
+    title = Column(String(200), nullable=False)
+    source = Column(String(200), nullable=True)
+    category = Column(String(50), nullable=True)
+    content = Column(Text, nullable=True)
+    tags = Column(String(200), nullable=True)
+    created_at = ts_column()
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+
+
+class Skill(Base):
+    """技能能力追踪"""
+    __tablename__ = "skills"
+
+    id = uuid_column()
+    name = Column(String(100), nullable=False)
+    category = Column(String(50), nullable=True)
+    level = Column(Integer, nullable=False, default=1)
+    target_level = Column(Integer, nullable=False, default=5)
+    progress = Column(Integer, nullable=False, default=0)
+    description = Column(Text, nullable=True)
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_at = ts_column()
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+
+
+class Checkin(Base):
+    """每日学习打卡"""
+    __tablename__ = "checkins"
+
+    id = uuid_column()
+    checkin_date = Column(Date, nullable=False, unique=True)
+    duration = Column(Integer, nullable=False, default=0)
+    content = Column(Text, nullable=True)
+    mood = Column(String(10), nullable=True)
+    created_at = ts_column()
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
