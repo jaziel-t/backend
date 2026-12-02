@@ -1,0 +1,22 @@
+# 敏感配置，千万别提交到 GitHub
+backend/.env
+frontend/.env
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Node
+node_modules/
+dist/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# 工作记忆目录，不推送
+.workbuddy/

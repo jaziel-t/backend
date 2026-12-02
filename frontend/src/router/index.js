@@ -1,0 +1,20 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import Dashboard from '../views/Dashboard.vue'
+import ProjectList from '../views/ProjectList.vue'
+import ProjectDetail from '../views/ProjectDetail.vue'
+import ReviewList from '../views/ReviewList.vue'
+import ReviewEdit from '../views/ReviewEdit.vue'
+
+const routes = [
+  { path: '/', component: Dashboard, meta: { title: '概览' } },
+  { path: '/projects', component: ProjectList, meta: { title: '项目' } },
+  { path: '/projects/:id', component: ProjectDetail, meta: { title: '项目详情' } },
+  { path: '/reviews', component: ReviewList, meta: { title: '复盘' } },
+  { path: '/reviews/new', component: ReviewEdit, meta: { title: '写复盘' } },
+  { path: '/reviews/:id', component: ReviewEdit, meta: { title: '编辑复盘' } },
+]
+
+export default createRouter({
+  history: createWebHistory(),
+  routes,
+})

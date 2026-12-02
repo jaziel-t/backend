@@ -1,0 +1,137 @@
+# 个人工作进度管理平台
+
+一个网页版的项目进度和复盘管理工具，自己一个人用。技术栈是 Vue 3 + FastAPI + PostgreSQL（Supabase）。
+
+## 本地启动
+
+### 后端
+
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate          # Windows
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+
+打开 http://localhost:8000/docs 能看到接口文档。
+
+不配 DATABASE_URL 时，后端会自动在项目目录建一个 `progress.db` 的 SQLite 文件，所有数据存里面。这样本地开发不用连云端数据库，省事。
+
+### 前端
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+打开 http://localhost:5173 就能用。前端的请求会自动转发到本地后端。
+
+## 部署到云端
+
+### 第一步：Supabase 数据库
+
+已经在 Supabase 建好项目和三张表了，不用再动。找到连接串：
+
+打开你的项目，看页面**右上角**（项目名旁边），有个 **Connect** 按钮，点它。
+
+弹窗出来后是一堆分类（Framework / Server / Direct / ORM 那些），点 **Direct**（下面写着 Connection string 的那个）。进去后找连接方式的下拉或标签，切到 **Session pooler**，复制那一大串地址。格式大概是：
+
+```
+postgresql://postgres.xxxxxx:密码@aws-1-区域.pooler.supabase.com:5432/postgres
+```
+
+几个注意点：
+
+- 串里的密码要换成你建项目时设的数据库密码。忘了就在同一个弹窗里点 Reset database password 重置一个
+- 密码里如果有 `@ # & ?` 这类特殊符号，直接粘进去可能出错，需要转义。最省事的办法是重置成纯字母数字
+- 别选 Direct connection，那个是 IPv6 的，Railway 连不上
+- Transaction pooler 也别选（端口 6543 那个），它不支持 prepared statements，SQLAlchemy 会报错
+- 注意用户名是 `postgres.你的项目ID`，不是单纯的 `postgres`，这是池化连接特有的
+
+拿到串之后可以先在本地验证。在 `backend` 目录建一个 `.env` 文件，写一行：
+
+```
+DATABASE_URL=你的连接串
+```
+
+然后启动后端，能正常读写数据就说明串没问题。这个文件已经在 `.gitignore` 里排除了，不会被传到 GitHub，但日常还是别随便发给别人。
+
+本项目已经用这套配置实测通过：连接成功，PostgreSQL 17，三张表齐全，增删改查正常。
+
+### 第二步：Railway 部署后端
+
+Railway 免费版不用绑信用卡，GitHub 登录就能用，这是选它的原因。
+
+1. 把整个项目推到 GitHub（新建一个仓库，把 `backend` 目录里的东西推上去）
+2. 打开 railway.com，点右上角 Login，用 GitHub 账号登录
+3. 点 **New Project** → **Deploy from GitHub repo**，授权后选刚才那个仓库
+4. 如果代码在 `backend` 子目录，进项目的 Settings 里找到 **Root Directory**，填 `backend`。这样 Railway 才知道去哪个目录找代码
+5. 因为仓库里已经有 `backend/railway.toml`，启动命令会自动配置好，不用手动填
+6. 进项目的 **Variables** 标签，加一条环境变量：
+   - Key: `DATABASE_URL`
+   - Value: 第一步复制的 Supabase 连接串
+7. 等它自动构建部署完。进 Settings 找到生成的域名，类似 `https://xxx.up.railway.app`，记下来
+
+几个注意点：
+
+- 新账号有 30 天试用期送 5 美元额度，期间服务不休眠。试用结束后转免费版，每月 1 美元额度，闲置 5 到 10 分钟会休眠，第一次访问要等一会儿
+- 免费版额度用完服务会暂停，下个月自动恢复。个人用的流量基本花不完 1 美元
+- Railway 全英文界面，但核心就那几个按钮，照着上面点就行
+
+### 第三步：Vercel 部署前端
+
+1. 把 `frontend` 目录也推到 GitHub（可以同一个仓库）
+2. 在 Vercel 点 Add New → Project，连上这个仓库
+3. Framework 选 Vite，Root Directory 填 `frontend`
+4. 在 Environment Variables 里加一条：
+   - Key: `VITE_API_URL`
+   - Value: 第二步记下的 Railway 地址，末尾加 `/api`，例如 `https://xxx.up.railway.app/api`
+5. 点 Deploy，等它跑完，就能拿到一个网址，手机电脑都能打开
+
+以后改了代码推到 GitHub，Vercel 和 Railway 都会自动重新部署。
+
+## 常见问题
+
+**改了代码没生效？**
+确认已经 push 到 GitHub，然后去 Vercel/Railway 看部署日志有没有报错。
+
+**前端报网络错误？**
+检查 `VITE_API_URL` 是不是填对了，末尾要有 `/api`，不要多写斜杠。
+
+**Supabase 连不上？**
+检查连接串里的密码对不对，以及 Supabase 项目是不是处于暂停状态（免费版闲置一周会暂停，点恢复即可）。
+
+**本地想用 Supabase 数据库怎么办？**
+在 `backend` 目录建一个 `.env` 文件，内容：
+
+```
+DATABASE_URL=你的Supabase连接串
+```
+
+注意 `.env` 不要提交到 GitHub。
+
+## 目录说明
+
+```
+D:/LEX/project/
+├── backend/
+│   ├── main.py            # 应用入口
+│   ├── database.py        # 数据库连接（本地 SQLite / 云端 PostgreSQL 自动切换）
+│   ├── models.py          # 三张表的数据结构
+│   ├── schemas.py         # 接口输入输出的数据结构
+│   ├── routers/           # 接口按模块分组
+│   ├── requirements.txt
+│   ├── railway.toml       # Railway 部署配置
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── views/         # 五个页面
+│   │   ├── components/    # 节点和复盘卡片
+│   │   ├── api/           # 请求封装
+│   │   └── router/        # 路由
+│   ├── vercel.json
+│   └── .env.example
+└── README.md
+```
