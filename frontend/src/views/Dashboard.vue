@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import api from '../api'
 import AiBrief from '../components/AiBrief.vue'
 import AiAssistant from '../components/AiAssistant.vue'
+import TodaySchedule from '../components/TodaySchedule.vue'
 
 const router = useRouter()
 const projects = ref([])
@@ -11,6 +12,8 @@ const reviews = ref([])
 const stats = ref({})
 const checkins = ref([])
 const skills = ref([])
+const notes = ref([])
+const tasks = ref([])
 const loading = ref(true)
 
 // 加号展开菜单
@@ -64,6 +67,18 @@ const weekHeat = computed(() => {
 
 const topSkills = computed(() => [...skills.value].sort((a, b) => b.progress - a.progress).slice(0, 3))
 
+// 四张卡的任务标题，各取前 3 条
+const cardProjects = computed(() => projects.value.slice(0, 3))
+const cardDoneMilestones = computed(() => {
+  const start = new Date()
+  start.setDate(start.getDate() - 7)
+  return allMilestones.value
+    .filter((m) => m.status === '完成' && m.completed_at && new Date(m.completed_at) >= start)
+    .slice(0, 3)
+})
+const cardNotes = computed(() => notes.value.slice(0, 3))
+const cardTasks = computed(() => tasks.value.filter((t) => t.status === '进行中').slice(0, 3))
+
 const greeting = computed(() => {
   const h = new Date().getHours()
   if (h < 6) return '夜深了'
@@ -79,18 +94,22 @@ function ringOffset(pct) {
 }
 
 async function loadData() {
-  const [p, r, st, c, s] = await Promise.all([
+  const [p, r, st, c, s, n, t] = await Promise.all([
     api.get('/projects'),
     api.get('/reviews'),
     api.get('/study/stats'),
     api.get('/study/checkins', { params: { limit: 7 } }),
     api.get('/study/skills'),
+    api.get('/study/notes'),
+    api.get('/study/tasks'),
   ])
   projects.value = p.data
   reviews.value = r.data.slice(0, 3)
   stats.value = st.data
   checkins.value = c.data
   skills.value = s.data
+  notes.value = n.data
+  tasks.value = t.data
 }
 
 onMounted(async () => {
@@ -144,6 +163,8 @@ async function onAiApplied() {
     <template v-else>
       <AiBrief />
 
+      <TodaySchedule @changed="onAiApplied" />
+
       <div class="widget-grid">
         <!-- 打卡主组件 -->
         <router-link to="/study" class="widget widget-hero">
@@ -187,30 +208,46 @@ async function onAiApplied() {
           <div class="ring-caption">{{ doneMilestones }} / {{ allMilestones.length }} 节点完成</div>
         </div>
 
-        <!-- 数字小组件 -->
-        <div class="widget widget-stat blue-tint">
-          <div class="w-stat-num">{{ projects.length }}</div>
+        <!-- 任务标题小组件 -->
+        <router-link to="/projects" class="widget widget-stat blue-tint">
           <div class="w-stat-label">全部项目</div>
-          <div class="w-stat-foot"><span class="dot blue-dot"></span>{{ activeProjects.length }} 个进行中</div>
-        </div>
+          <div v-if="cardProjects.length === 0" class="w-stat-empty">暂无项目</div>
+          <div v-else class="w-stat-list">
+            <div v-for="p in cardProjects" :key="p.id" class="w-stat-line">
+              <span class="line-dot blue-dot"></span><span class="w-stat-text">{{ p.name }}</span>
+            </div>
+          </div>
+        </router-link>
 
         <div class="widget widget-stat green-tint">
-          <div class="w-stat-num">{{ doneThisWeek }}</div>
           <div class="w-stat-label">本周完成节点</div>
-          <div class="w-stat-foot"><span class="dot green-dot"></span>继续保持</div>
+          <div v-if="cardDoneMilestones.length === 0" class="w-stat-empty">本周还没完成节点</div>
+          <div v-else class="w-stat-list">
+            <div v-for="m in cardDoneMilestones" :key="m.id" class="w-stat-line">
+              <span class="line-dot green-dot"></span><span class="w-stat-text">{{ m.title }}</span>
+            </div>
+          </div>
         </div>
 
-        <div class="widget widget-stat purple-tint">
-          <div class="w-stat-num">{{ stats.note_total || 0 }}</div>
+        <router-link to="/study" class="widget widget-stat purple-tint">
           <div class="w-stat-label">学习笔记</div>
-          <div class="w-stat-foot"><span class="dot purple-dot"></span>知识在积累</div>
-        </div>
+          <div v-if="cardNotes.length === 0" class="w-stat-empty">还没有笔记</div>
+          <div v-else class="w-stat-list">
+            <div v-for="n in cardNotes" :key="n.id" class="w-stat-line">
+              <span class="line-dot purple-dot"></span><span class="w-stat-text">{{ n.title }}</span>
+            </div>
+          </div>
+        </router-link>
 
-        <div class="widget widget-stat orange-tint">
-          <div class="w-stat-num">{{ stats.task_in_progress || 0 }}</div>
+        <router-link to="/study" class="widget widget-stat orange-tint">
           <div class="w-stat-label">在学任务</div>
-          <div class="w-stat-foot"><span class="dot orange-dot"></span>共 {{ stats.task_total || 0 }} 个任务</div>
-        </div>
+          <div v-if="cardTasks.length === 0" class="w-stat-empty">暂无在学任务</div>
+          <div v-else class="w-stat-list">
+            <div v-for="t in cardTasks" :key="t.id" class="w-stat-line">
+              <span class="line-dot orange-dot"></span><span class="w-stat-text">{{ t.title }}</span>
+            </div>
+          </div>
+        </router-link>
 
         <!-- 技能进度 -->
         <router-link to="/study" class="widget widget-skills">
@@ -431,12 +468,18 @@ async function onAiApplied() {
 
 .widget-stat {
   grid-column: span 1;
-  display: flex; flex-direction: column; justify-content: space-between;
+  display: flex; flex-direction: column;
   min-height: 130px;
 }
-.w-stat-num { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
-.w-stat-label { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-top: 8px; }
-.w-stat-foot { font-size: 11px; color: var(--text-soft); margin-top: 12px; display: flex; align-items: center; gap: 5px; }
+.w-stat-label { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 10px; }
+.w-stat-list { display: flex; flex-direction: column; gap: 9px; }
+.w-stat-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.w-stat-text {
+  font-size: 13px; font-weight: 500; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.w-stat-empty { font-size: 12px; color: var(--text-soft); padding-top: 4px; }
+.line-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
 .blue-dot { background: var(--primary); }
 .green-dot { background: var(--success); }
@@ -478,6 +521,6 @@ async function onAiApplied() {
   .widget-reviews,
   .widget-projects { grid-column: span 2; }
   .hero-num { font-size: 56px; }
-  .w-stat-num { font-size: 34px; }
+  .widget-stat { min-height: 118px; }
 }
 </style>

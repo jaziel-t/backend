@@ -8,10 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Project, Milestone, StudyTask, StudyNote, Skill, Review
+from models import Project, Milestone, StudyTask, StudyNote, Skill, Review, Schedule, AiSetting
 from schemas import (
     ChatRequest, ChatResponse, DraftItem, ApplyRequest, ApplyResponse, ApplyResult,
-    ReviewDraftRequest,
+    ReviewDraftRequest, AiSettingOut, AiSettingUpdate,
 )
 from ai_client import chat_json, AiError, is_configured
 from ai_context import build_messages
@@ -28,9 +28,10 @@ KIND_MAP = {
     "study_task": (StudyTask, "StudyTaskCreate"),
     "skill": (Skill, "SkillCreate"),
     "note": (StudyNote, "StudyNoteCreate"),
+    "schedule_item": (Schedule, "ScheduleCreate"),
 }
 
-VALID_MODES = {"general", "learning_path", "bottleneck", "brief", "review"}
+VALID_MODES = {"general", "learning_path", "bottleneck", "brief", "review", "schedule"}
 
 
 def _ai_error_handler(err: AiError):
@@ -156,6 +157,12 @@ def apply(data: ApplyRequest, db: Session = Depends(get_db)):
                 val = obj_data.get(key)
                 if val is not None and not (0 <= val <= 100):
                     raise HTTPException(status_code=422, detail=f"技能 {key} 数值超出范围")
+        if item.kind == "schedule_item":
+            if obj_data.get("slot") not in ("morning", "afternoon", "evening"):
+                raise HTTPException(status_code=422, detail="排期时段不合法")
+            if obj_data.get("schedule_date") and obj_data["schedule_date"] < date.today():
+                raise HTTPException(status_code=422, detail="排期日期不能早于今天")
+            obj_data["source"] = "ai"
         validated.append((item.kind, model_cls, obj_data))
 
     created = []
@@ -171,3 +178,24 @@ def apply(data: ApplyRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=422, detail="写入失败，已全部撤销，一条都没保存")
 
     return ApplyResponse(created=created, count=len(created))
+
+
+@router.get("/config", response_model=AiSettingOut)
+def get_ai_config(db: Session = Depends(get_db)):
+    setting = db.query(AiSetting).filter(AiSetting.key == "profile").first()
+    if not setting:
+        return {"key": "profile", "content": "", "updated_at": None}
+    return setting
+
+
+@router.put("/config", response_model=AiSettingOut)
+def save_ai_config(data: AiSettingUpdate, db: Session = Depends(get_db)):
+    setting = db.query(AiSetting).filter(AiSetting.key == "profile").first()
+    if not setting:
+        setting = AiSetting(key="profile", content=data.content)
+        db.add(setting)
+    else:
+        setting.content = data.content
+    db.commit()
+    db.refresh(setting)
+    return setting

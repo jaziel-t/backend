@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Text, Integer, Date, DateTime, ForeignKey, func
+from sqlalchemy import Column, String, Text, Integer, Date, DateTime, ForeignKey, func, text
 from sqlalchemy.types import TypeDecorator, CHAR
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import relationship
@@ -23,7 +23,9 @@ def uuid_column():
 
 
 def ts_column():
-    return Column(DateTime(timezone=True), nullable=False, default=func.now())
+    # default 是 Python 端填充，server_default 让数据库建表时自带默认值。
+    # 少了后者，纯 SQL 插入（不走 ORM）会因为 NOT NULL 报错。
+    return Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now())
 
 
 class Project(Base):
@@ -37,7 +39,7 @@ class Project(Base):
     start_date = Column(Date, nullable=True)
     target_date = Column(Date, nullable=True)
     created_at = ts_column()
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
     milestones = relationship("Milestone", back_populates="project", cascade="all, delete-orphan")
     reviews = relationship("Review", back_populates="project")
@@ -55,7 +57,7 @@ class Milestone(Base):
     completed_at = Column(DateTime(timezone=True), nullable=True)
     sort_order = Column(Integer, nullable=False, default=0)
     created_at = ts_column()
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
     project = relationship("Project", back_populates="milestones")
 
@@ -90,7 +92,7 @@ class StudyTask(Base):
     due_date = Column(Date, nullable=True)
     sort_order = Column(Integer, nullable=False, default=0)
     created_at = ts_column()
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
 
 class StudyNote(Base):
@@ -104,7 +106,7 @@ class StudyNote(Base):
     content = Column(Text, nullable=True)
     tags = Column(String(200), nullable=True)
     created_at = ts_column()
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
 
 class Skill(Base):
@@ -120,7 +122,7 @@ class Skill(Base):
     description = Column(Text, nullable=True)
     sort_order = Column(Integer, nullable=False, default=0)
     created_at = ts_column()
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
 
 class Checkin(Base):
@@ -133,4 +135,29 @@ class Checkin(Base):
     content = Column(Text, nullable=True)
     mood = Column(String(10), nullable=True)
     created_at = ts_column()
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
+
+
+class Schedule(Base):
+    """今日排期：一天分上午/下午/晚上三档"""
+    __tablename__ = "schedules"
+
+    id = uuid_column()
+    schedule_date = Column(Date, nullable=False, index=True)
+    slot = Column(String(20), nullable=False, default="morning", server_default=text("'morning'"))  # morning / afternoon / evening
+    title = Column(String(200), nullable=False)
+    note = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="待办", server_default=text("'待办'"))
+    source = Column(String(20), nullable=False, default="manual", server_default=text("'manual'"))  # manual / ai
+    sort_order = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at = ts_column()
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
+
+
+class AiSetting(Base):
+    """AI 配置：用户写的一段背景信息，单例，key 固定为 profile"""
+    __tablename__ = "ai_settings"
+
+    key = Column(String(50), primary_key=True)
+    content = Column(Text, nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())

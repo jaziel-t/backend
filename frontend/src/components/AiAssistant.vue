@@ -131,18 +131,24 @@ function onKeydown(e) {
   <div class="widget ai-widget" :class="{ expanded }">
     <!-- 收起态 -->
     <template v-if="!expanded">
-      <div class="ai-collapsed" @click="expand">
-        <div class="w-label">
-          <span class="w-icon ai-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17.5 19.8 20l2.2.8-2.2.8L19 24l-.8-2.4-2.2-.8 2.2-.8z"/></svg>
-          </span>
-          AI 助手
+      <div class="ai-collapsed">
+        <div class="ai-collapsed-top" @click="expand">
+          <div class="w-label">
+            <span class="w-icon ai-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17.5 19.8 20l2.2.8-2.2.8L19 24l-.8-2.4-2.2-.8 2.2-.8z"/></svg>
+            </span>
+            AI 助手
+          </div>
         </div>
-        <div class="ai-hint">给建议、安排计划，生成草稿确认后才写入</div>
-        <div class="ai-fake-input">
+        <div class="ai-hint" @click="expand">给建议、安排计划，生成草稿确认后才写入</div>
+        <div class="ai-fake-input" @click="expand">
           <span>问点什么，比如「帮我安排这周的学习」</span>
           <span class="ai-fake-send">→</span>
         </div>
+        <button class="ai-settings-link" @click="router.push('/ai-config')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          AI 设定
+        </button>
       </div>
     </template>
 
@@ -155,9 +161,14 @@ function onKeydown(e) {
           </span>
           AI 助手
         </div>
-        <button class="ai-close" @click="collapse" title="收起">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
-        </button>
+        <div class="ai-head-actions">
+          <button class="ai-head-btn" @click="router.push('/ai-config')" title="AI 设定">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="ai-close" @click="collapse" title="收起">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       </div>
 
       <div class="segmented ai-modes">
@@ -248,6 +259,16 @@ function onKeydown(e) {
 
 .ai-collapsed { cursor: pointer; }
 .ai-collapsed:hover .ai-fake-input { border-color: var(--primary); }
+.ai-collapsed-top { cursor: pointer; }
+.ai-collapsed-top .w-label { margin-bottom: 14px; }
+.ai-collapsed .ai-hint, .ai-collapsed .ai-fake-input { cursor: pointer; }
+.ai-settings-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 11px; font-size: 11px; color: var(--text-soft);
+  transition: color 0.15s;
+}
+.ai-settings-link:hover { color: var(--primary); }
+.ai-settings-link svg { width: 13px; height: 13px; }
 
 .ai-icon { background: linear-gradient(135deg, #007aff, #af52de); color: #fff; }
 
@@ -267,12 +288,14 @@ function onKeydown(e) {
 
 .ai-head { display: flex; align-items: center; justify-content: space-between; }
 .ai-head .w-label { margin-bottom: 10px; }
-.ai-close {
+.ai-head-actions { display: flex; align-items: center; gap: 2px; }
+.ai-head-btn, .ai-close {
   width: 26px; height: 26px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   color: var(--text-soft); transition: background 0.15s;
 }
-.ai-close:hover { background: rgba(118, 118, 128, 0.1); }
+.ai-head-btn:hover, .ai-close:hover { background: rgba(118, 118, 128, 0.1); }
+.ai-head-btn svg { width: 14px; height: 14px; }
 .ai-close svg { width: 15px; height: 15px; }
 
 .ai-modes { margin-bottom: 12px; }

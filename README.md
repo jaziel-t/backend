@@ -4,8 +4,10 @@
 
 - **项目**：项目进度追踪、里程碑节点、复盘记录（支持 Markdown）
 - **学习**：和项目独立的一套，含学习任务、读书笔记、技能追踪、每日打卡四个标签
-- **概览**：iOS 小组件拼贴式驾驶舱，聚合展示项目和学习的关键数据，还有一个折叠式 AI 助手
+- **概览**：iOS 小组件拼贴式驾驶舱，卡片直接显示最近的任务标题，还有今日排期和折叠式 AI 助手
+- **今日排期**：上午/下午/晚上三档，可手动加临时任务、拖拽换档排序，也能让 AI 一键排期，勾选采纳后写入
 - **AI 助手**：基于 Kimi 大模型，能根据现状给建议、做学习路径推荐、卡点分析、写复盘草稿、生成每日简报。AI 只生成草稿，你勾选确认后才会写入数据库
+- **AI 设定**：在 AI 助手卡片左下角点「AI 设定」，写一段关于你的背景，所有 AI 功能都会参考。数据只存你自己的数据库
 
 技术栈是 Vue 3 + FastAPI + PostgreSQL（Supabase），本地开发自动用 SQLite，不用连云端也能跑。
 
@@ -39,7 +41,7 @@ npm run dev
 
 ### 第一步：Supabase 数据库
 
-已经在 Supabase 建好项目，一共七张表（projects / milestones / reviews 三张项目相关，study_tasks / study_notes / skills / checkins 四张学习相关），不用再动。找到连接串：
+已经在 Supabase 建好项目，一共九张表（projects / milestones / reviews 三张项目相关，study_tasks / study_notes / skills / checkins 四张学习相关，schedules / ai_settings 两张本次新增）。本次迭代新增的两张表要去 Supabase SQL Editor 执行一次建表 SQL：打开 `backend/migration_v2.sql`，把内容贴进去点 Run 就行。已有表不受影响。建完表后找到连接串：
 
 打开你的项目，看页面**右上角**（项目名旁边），有个 **Connect** 按钮，点它。
 
@@ -65,7 +67,7 @@ DATABASE_URL=你的连接串
 
 然后启动后端，能正常读写数据就说明串没问题。这个文件已经在 `.gitignore` 里排除了，不会被传到 GitHub，但日常还是别随便发给别人。
 
-本项目已经用这套配置实测通过：连接成功，PostgreSQL 17，七张表齐全，增删改查正常。
+本项目已经用这套配置实测通过：连接成功，PostgreSQL 17，增删改查正常。本地 SQLite 下新表会自动创建，不用手动执行 SQL。
 
 ### 第二步：Railway 部署后端
 
@@ -133,9 +135,10 @@ D:/LEX/project/
 ├── backend/
 │   ├── main.py            # 应用入口
 │   ├── database.py        # 数据库连接（本地 SQLite / 云端 PostgreSQL 自动切换）
-│   ├── models.py          # 七张表的数据结构（项目 3 + 学习 4）
+│   ├── models.py          # 九张表的数据结构（项目 3 + 学习 4 + 排期/AI设定 2）
 │   ├── schemas.py         # 接口输入输出的数据结构
-│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / AI）
+│   ├── migration_v2.sql   # 新增两张表的 Supabase 建表 SQL
+│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / 排期 / AI）
 │   ├── ai_client.py       # Kimi 调用封装
 │   ├── ai_context.py      # 上下文组装和提示词
 │   ├── requirements.txt
@@ -143,8 +146,8 @@ D:/LEX/project/
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── views/         # 六个页面（概览驾驶舱 / 项目 / 项目详情 / 学习 / 复盘列表 / 复盘编辑）
-│   │   ├── components/    # 节点卡片、复盘卡片、AI 简报、AI 助手
+│   │   ├── views/         # 七个页面（概览驾驶舱 / 项目 / 项目详情 / 学习 / 复盘列表 / 复盘编辑 / AI 设定）
+│   │   ├── components/    # 节点卡片、复盘卡片、AI 简报、AI 助手、今日排期
 │   │   ├── api/           # 请求封装
 │   │   └── router/        # 路由
 │   ├── vercel.json

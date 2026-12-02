@@ -252,3 +252,57 @@ class ReviewDraftRequest(BaseModel):
     review_type: str = "每日"
     period_date: Optional[date] = None
     project_id: Optional[str] = None
+
+
+# ---------- 今日排期 ----------
+
+class ScheduleBase(BaseModel):
+    schedule_date: date
+    slot: str = "morning"
+    title: str
+    note: Optional[str] = None
+    status: str = "待办"
+    source: str = "manual"
+    sort_order: int = 0
+
+
+class ScheduleCreate(ScheduleBase):
+    pass
+
+
+class ScheduleUpdate(BaseModel):
+    schedule_date: Optional[date] = None
+    slot: Optional[str] = None
+    title: Optional[str] = None
+    note: Optional[str] = None
+    status: Optional[str] = None
+    sort_order: Optional[int] = None
+
+
+class ScheduleOut(ORMBase, ScheduleBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ScheduleReorderItem(BaseModel):
+    id: str
+    slot: str
+    sort_order: int
+
+
+class ScheduleReorderRequest(BaseModel):
+    date: date
+    items: List[ScheduleReorderItem]
+
+
+# ---------- AI 配置 ----------
+
+class AiSettingOut(ORMBase):
+    key: str
+    content: Optional[str] = None
+    updated_at: Optional[datetime] = None
+
+
+class AiSettingUpdate(BaseModel):
+    content: str
