@@ -91,7 +91,13 @@ def brief(force: int = 0, db: Session = Depends(get_db)):
     try:
         messages = build_messages(db, "brief", "给我今天的简报")
         result = chat_json(messages, max_tokens=300)
-        text = str(result.get("reply", "")).strip()[:120] or "今天先把手头的事推进一小步吧"
+        text = str(result.get("reply", "")).strip()
+        # 首页简报要短，但绝不能截在半句话上：超长时退到最近的句号/问号/叹号
+        if len(text) > 200:
+            cut = text[:200]
+            end = max(cut.rfind("。"), cut.rfind("？"), cut.rfind("！"), cut.rfind("."))
+            text = cut[:end + 1] if end >= 120 else cut
+        text = text or "今天先把手头的事推进一小步吧"
     except AiError as err:
         # 简报挂了不抛错给首页，返回一句兜底文案
         return {"text": "今天先把手头的事推进一小步吧", "date": today, "cached": False}
