@@ -64,11 +64,15 @@ function onMark() {
   min-width: 0;
 }
 .w-stat-label { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 8px; }
-.rest-lights { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
+.rest-lights {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px; margin-bottom: 9px;
+}
 .rest-light {
-  width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%;
-  background: rgba(118, 118, 128, 0.16);
-  border: 1px solid rgba(118, 118, 128, 0.12);
+  width: 100%; max-width: 20px; aspect-ratio: 1;
+  border-radius: 50%; border: 1px solid #d1d1d6;
+  background: #e5e5ea;
   transition: background 0.2s, box-shadow 0.2s;
 }
 .rest-light.on { background: var(--success); border-color: var(--success); box-shadow: 0 1px 5px rgba(52, 199, 89, 0.4); }
@@ -99,7 +103,6 @@ function onMark() {
 @media (max-width: 640px) {
   .rest-widget { padding: 15px; border-radius: 18px; min-height: 134px; }
   .rest-lights { gap: 5px; }
-  .rest-light { width: 17px; height: 17px; }
   .rest-enable, .rest-mark { min-height: 40px; }
 }
 </style>

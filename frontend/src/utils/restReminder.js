@@ -124,6 +124,7 @@ function stop() {
 
 export const restReminder = {
   todayCount,
+  totalLights,
   markedCycle,
   cycle,
   canMark,

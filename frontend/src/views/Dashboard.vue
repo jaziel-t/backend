@@ -99,12 +99,7 @@ async function onAiApplied() {
         <h1 class="dash-title">概览</h1>
         <div class="dash-date">{{ todayLabel }}</div>
       </div>
-      <div class="dash-actions">
-        <router-link to="/logs?new=1" class="quick-log">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-          记一笔
-        </router-link>
-        <div class="quick-menu-wrap">
+      <div class="quick-menu-wrap">
         <transition name="menu">
           <div v-if="menuOpen" class="quick-menu">
             <button v-for="a in quickActions" :key="a.key" class="quick-menu-item" @click="runAction(a)">
@@ -122,7 +117,6 @@ async function onAiApplied() {
         <button class="quick-write" :class="{ open: menuOpen }" @click="menuOpen = !menuOpen" title="新建">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        </div>
       </div>
     </div>
 
@@ -202,16 +196,7 @@ async function onAiApplied() {
 .dash-title { margin: 2px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.15; }
 .dash-date { font-size: 13px; color: var(--text-soft); }
 
-.dash-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-.quick-log {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 8px 12px; border-radius: 11px;
-  background: var(--success-soft); color: var(--success);
-  font-size: 13px; font-weight: 600; white-space: nowrap;
-}
-.quick-log svg { width: 14px; height: 14px; }
-.quick-log:active { opacity: 0.7; }
-.quick-menu-wrap { position: relative; }
+.quick-menu-wrap { position: relative; margin-top: 6px; }
 
 .quick-write {
   position: relative;
