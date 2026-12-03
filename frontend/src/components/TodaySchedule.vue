@@ -21,6 +21,16 @@ const newTitle = ref('')
 const newSlot = ref('morning')
 const addingBusy = ref(false)
 
+// 手动排期：点时间段从项目/学习任务里挑
+const pickerSlot = ref(null) // null 表示关闭，否则 morning/afternoon/evening
+const pickerLoading = ref(false)
+const pickerError = ref('')
+const pickerBusy = ref(false)
+const candidates = ref({ projects: [], tasks: [] })
+const PICKABLE_PROJECT_STATUS = ['规划中', '进行中'] // 未结束的项目，排除暂停/完成/归档
+
+const pickerSlotLabel = computed(() => slots.find((s) => s.key === pickerSlot.value)?.label || '')
+
 // AI 排期
 const aiBusy = ref(false)
 const aiReply = ref('')
@@ -101,6 +111,59 @@ async function addTask() {
     error.value = '添加失败，稍后再试'
   } finally {
     addingBusy.value = false
+  }
+}
+
+// ---------- 手动排期：点时间段弹出候选 ----------
+async function openPicker(slot) {
+  if (drag.value || pickerBusy.value) return
+  pickerSlot.value = slot
+  pickerError.value = ''
+  candidates.value = { projects: [], tasks: [] }
+  pickerLoading.value = true
+  try {
+    const [p, t] = await Promise.all([
+      api.get('/projects'),
+      api.get('/study/tasks'), // 后端只支持单值精确过滤，拉全量本地筛
+    ])
+    candidates.value = {
+      projects: p.data.filter((x) => PICKABLE_PROJECT_STATUS.includes(x.status)),
+      tasks: t.data.filter((x) => x.status !== '完成'),
+    }
+  } catch {
+    pickerError.value = '候选加载失败，关掉重试'
+  } finally {
+    pickerLoading.value = false
+  }
+}
+
+function closePicker() {
+  if (pickerBusy.value) return
+  pickerSlot.value = null
+  pickerError.value = ''
+}
+
+async function pickCandidate(kind, item) {
+  if (pickerBusy.value || !pickerSlot.value) return
+  const slot = pickerSlot.value
+  pickerBusy.value = true
+  pickerError.value = ''
+  try {
+    const { data } = await api.post('/schedule', {
+      schedule_date: today,
+      slot,
+      title: kind === 'project' ? item.name : item.title,
+      status: '待办',
+      source: 'manual',
+      sort_order: bySlot.value[slot].length,
+    })
+    items.value.push(data)
+    emit('changed')
+    pickerSlot.value = null
+  } catch {
+    pickerError.value = '添加失败，稍后再试'
+  } finally {
+    pickerBusy.value = false
   }
 }
 
@@ -265,29 +328,41 @@ onMounted(load)
 
     <div v-if="loading" class="sched-loading">加载中...</div>
     <template v-else>
-      <div v-for="s in slots" :key="s.key" class="slot-block" :data-slot="s.key">
+      <div
+        v-for="s in slots"
+        :key="s.key"
+        class="slot-block"
+        :data-slot="s.key"
+        role="button"
+        tabindex="0"
+        @click="openPicker(s.key)"
+        @keydown.enter.prevent="openPicker(s.key)"
+        @keydown.space.prevent="openPicker(s.key)"
+      >
         <div class="slot-label">
           <span class="slot-icon" v-html="`<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>${s.icon}</svg>`"></span>
           {{ s.label }}
+          <span class="slot-add">+</span>
         </div>
         <div class="slot-items">
-          <div v-if="bySlot[s.key].length === 0" class="slot-empty">拖任务到这里，或点右上角加</div>
+          <div v-if="bySlot[s.key].length === 0" class="slot-empty">点这里，从项目 / 学习任务添加</div>
           <div
             v-for="item in bySlot[s.key]"
             :key="item.id"
             class="sched-item"
             :class="{ done: item.status === '完成', dragging: drag && drag.id === item.id && drag.active, 'drop-before': dropHint && dropHint.slot === s.key && dropHint.beforeId === item.id }"
             :data-item-id="item.id"
+            @click.stop
           >
-            <button class="check" :class="{ checked: item.status === '完成' }" @click="toggleDone(item)" title="标记完成">
+            <button class="check" :class="{ checked: item.status === '完成' }" @click.stop="toggleDone(item)" title="标记完成">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
             </button>
             <span class="item-title">{{ item.title }}</span>
             <span v-if="item.source === 'ai'" class="ai-tag">AI</span>
-            <button class="item-del" @click="removeItem(item.id)" title="删除">
+            <button class="item-del" @click.stop="removeItem(item.id)" title="删除">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
-            <button class="drag-handle" @pointerdown="onHandleDown($event, item)" title="拖动调整">
+            <button class="drag-handle" @pointerdown.stop="onHandleDown($event, item)" @click.stop title="拖动调整">
               <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
             </button>
           </div>
@@ -327,6 +402,60 @@ onMounted(load)
 
     <!-- 拖拽跟随提示 -->
     <div v-if="drag && drag.active" class="drag-ghost" :style="{ left: ghostPos.x + 14 + 'px', top: ghostPos.y + 14 + 'px' }">{{ drag.title }}</div>
+
+    <!-- 手动排期：从项目/学习任务里挑 -->
+    <Teleport to="body">
+      <div v-if="pickerSlot" class="picker-mask" @click.self="closePicker">
+        <div class="picker-sheet" role="dialog" aria-modal="true" :aria-label="`加入${pickerSlotLabel}`">
+          <div class="picker-head">
+            <div>
+              <div class="picker-title">加入{{ pickerSlotLabel }}</div>
+              <div class="picker-sub">从项目 / 学习任务中选一个</div>
+            </div>
+            <button class="picker-close" @click="closePicker" aria-label="关闭">×</button>
+          </div>
+          <div class="picker-body">
+            <div v-if="pickerLoading" class="picker-loading">加载中...</div>
+            <template v-else>
+              <div v-if="pickerError" class="picker-error">{{ pickerError }}</div>
+              <div class="picker-group">
+                <div class="picker-group-title">项目 <span>{{ candidates.projects.length }}</span></div>
+                <button
+                  v-for="p in candidates.projects"
+                  :key="p.id"
+                  class="picker-item"
+                  :disabled="pickerBusy"
+                  @click="pickCandidate('project', p)"
+                >
+                  <span class="picker-dot project"></span>
+                  <span class="picker-item-name">{{ p.name }}</span>
+                  <span class="picker-badge">项目</span>
+                </button>
+                <div v-if="!candidates.projects.length" class="picker-empty">暂无未完成项目</div>
+              </div>
+              <div class="picker-group">
+                <div class="picker-group-title">学习任务 <span>{{ candidates.tasks.length }}</span></div>
+                <button
+                  v-for="t in candidates.tasks"
+                  :key="t.id"
+                  class="picker-item"
+                  :disabled="pickerBusy"
+                  @click="pickCandidate('task', t)"
+                >
+                  <span class="picker-dot task"></span>
+                  <span class="picker-item-name">{{ t.title }}</span>
+                  <span class="picker-badge">学习</span>
+                </button>
+                <div v-if="!candidates.tasks.length" class="picker-empty">暂无未完成学习任务</div>
+              </div>
+            </template>
+          </div>
+          <div class="picker-foot">
+            <button class="picker-cancel" @click="closePicker">取消</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -386,7 +515,9 @@ onMounted(load)
 }
 .add-go:disabled { opacity: 0.45; }
 
-.slot-block { margin-bottom: 12px; }
+.slot-block { margin-bottom: 12px; cursor: pointer; border-radius: 12px; transition: background 0.14s; }
+.slot-block:hover { background: rgba(0, 122, 255, 0.03); }
+.slot-block:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .slot-label {
   display: flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 600; color: var(--text-soft);
@@ -394,6 +525,7 @@ onMounted(load)
 }
 .slot-icon { width: 14px; height: 14px; display: inline-flex; }
 .slot-icon :deep(svg) { width: 14px; height: 14px; }
+.slot-add { margin-left: auto; font-size: 16px; color: var(--primary); font-weight: 400; line-height: 1; }
 .slot-items {
   min-height: 38px;
   border: 1px solid var(--separator); border-radius: 12px;
@@ -460,8 +592,75 @@ onMounted(load)
   max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
+/* 手动排期弹窗 */
+.picker-mask {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex; align-items: center; justify-content: center;
+}
+.picker-sheet {
+  width: min(420px, calc(100vw - 32px));
+  max-height: 80vh;
+  background: var(--surface);
+  border-radius: 20px;
+  display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.picker-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 18px 18px 12px;
+  border-bottom: 0.5px solid var(--separator);
+}
+.picker-title { font-size: 17px; font-weight: 700; color: var(--text); }
+.picker-sub { font-size: 12px; color: var(--text-soft); margin-top: 3px; }
+.picker-close {
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface-2); color: var(--text-soft);
+  font-size: 20px; line-height: 1;
+}
+.picker-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 18px 12px; }
+.picker-loading { font-size: 13px; color: var(--text-soft); text-align: center; padding: 28px 0; }
+.picker-error { font-size: 12px; color: var(--danger); padding: 8px 0; }
+.picker-group { margin-top: 12px; }
+.picker-group-title {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; font-weight: 600; color: var(--text-soft);
+  margin-bottom: 7px;
+}
+.picker-group-title span {
+  font-size: 11px; font-weight: 600; color: var(--primary);
+  background: var(--primary-soft); padding: 1px 7px; border-radius: 9px;
+}
+.picker-item {
+  width: 100%; min-height: 44px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; margin-bottom: 6px;
+  border-radius: 11px; background: var(--surface-2);
+  text-align: left;
+}
+.picker-item:disabled { opacity: 0.5; }
+.picker-item:active { background: var(--primary-soft); }
+.picker-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.picker-dot.project { background: var(--primary); }
+.picker-dot.task { background: var(--warning); }
+.picker-item-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-badge { flex-shrink: 0; font-size: 10px; color: var(--text-soft); }
+.picker-empty { font-size: 12px; color: var(--text-soft); padding: 8px 2px; }
+.picker-foot { padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); border-top: 0.5px solid var(--separator); }
+.picker-cancel {
+  width: 100%; min-height: 40px; border-radius: 11px;
+  background: var(--surface-2); color: var(--text-soft);
+  font-size: 13px; font-weight: 600;
+}
+
 @media (max-width: 640px) {
   .schedule-widget { grid-column: span 2; padding: 15px; border-radius: 18px; }
   .sched-head { flex-wrap: wrap; }
+  .picker-mask { align-items: flex-end; }
+  .picker-sheet {
+    width: 100%; max-height: 78vh;
+    border-radius: 20px 20px 0 0;
+  }
 }
 </style>

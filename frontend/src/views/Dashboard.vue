@@ -5,6 +5,7 @@ import api from '../api'
 import AiBrief from '../components/AiBrief.vue'
 import AiAssistant from '../components/AiAssistant.vue'
 import TodaySchedule from '../components/TodaySchedule.vue'
+import TodayRest from '../components/TodayRest.vue'
 
 const router = useRouter()
 const projects = ref([])
@@ -51,8 +52,7 @@ const weekHeat = computed(() => {
   return days
 })
 
-// 两张卡的任务标题，各取前 3 条
-const cardProjects = computed(() => projects.value.slice(0, 3))
+// 本周目标卡：最近 7 天完成的节点，取前 3 条
 const cardDoneMilestones = computed(() => {
   const start = new Date()
   start.setDate(start.getDate() - 7)
@@ -161,20 +161,12 @@ async function onAiApplied() {
           </div>
         </router-link>
 
-        <!-- 任务标题小组件 -->
-        <router-link to="/projects" class="widget widget-stat blue-tint">
-          <div class="w-stat-label">全部项目</div>
-          <div v-if="cardProjects.length === 0" class="w-stat-empty">暂无项目</div>
-          <div v-else class="w-stat-list">
-            <div v-for="p in cardProjects" :key="p.id" class="w-stat-line">
-              <span class="line-dot blue-dot"></span><span class="w-stat-text">{{ p.name }}</span>
-            </div>
-          </div>
-        </router-link>
+        <!-- 今日休息 -->
+        <TodayRest />
 
         <div class="widget widget-stat green-tint">
-          <div class="w-stat-label">本周完成节点</div>
-          <div v-if="cardDoneMilestones.length === 0" class="w-stat-empty">本周还没完成节点</div>
+          <div class="w-stat-label">本周目标</div>
+          <div v-if="cardDoneMilestones.length === 0" class="w-stat-empty">本周还没完成目标</div>
           <div v-else class="w-stat-list">
             <div v-for="m in cardDoneMilestones" :key="m.id" class="w-stat-line">
               <span class="line-dot green-dot"></span><span class="w-stat-text">{{ m.title }}</span>
@@ -376,9 +368,7 @@ async function onAiApplied() {
 .w-stat-empty { font-size: 12px; color: var(--text-soft); padding-top: 4px; }
 .line-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-.blue-dot { background: var(--primary); }
 .green-dot { background: var(--success); }
-.blue-tint { background: linear-gradient(150deg, #fff, #f0f6ff); }
 .green-tint { background: linear-gradient(150deg, #fff, #f0fbf4); }
 
 .widget-reviews,
