@@ -22,8 +22,13 @@ const form = ref({
 const projects = ref([])
 const previewKey = ref('summary')
 const saving = ref(false)
-const creatingProjects = ref(false)
-const createdNotice = ref('')
+const saved = ref(false)          // 复盘已保存，可展示下一步草稿
+const planDrafts = ref([])        // 下一步计划拆出的草稿
+const planLoading = ref(false)
+const planError = ref('')
+const planApplied = ref('')
+const applyingPlan = ref(false)
+const checkedDrafts = computed(() => planDrafts.value.filter((d) => d.checked))
 
 const fields = [
   { key: 'summary', label: '总体总结', placeholder: '今天/这周整体感觉怎么样？' },
@@ -31,6 +36,17 @@ const fields = [
   { key: 'blockers', label: '遇到的问题', placeholder: '- 卡在哪里了\n- 是什么原因' },
   { key: 'next_steps', label: '下一步计划', placeholder: '- 接下来要做什么' },
 ]
+
+// 草稿在「项目」和「学习任务」之间切换时，重建 payload
+function switchDraftKind(d, kind) {
+  const due = d.payload.due_date || d.payload.target_date || null
+  d.kind = kind
+  if (kind === 'project') {
+    d.payload = { name: d.payload.title || d.payload.name || '', status: '规划中', priority: '中', target_date: due }
+  } else {
+    d.payload = { title: d.payload.name || d.payload.title || '', category: '', status: '待学', progress: 0, due_date: due }
+  }
+}
 
 onMounted(async () => {
   const { data } = await api.get('/projects')
@@ -54,42 +70,79 @@ onMounted(async () => {
 
 async function save() {
   saving.value = true
-  createdNotice.value = ''
+  planError.value = ''
   try {
     const payload = { ...form.value, project_id: form.value.project_id || null }
     if (isEdit.value) {
       await api.put(`/reviews/${route.params.id}`, payload)
-      router.push('/reviews')
-      return
+    } else {
+      await api.post('/reviews', payload)
     }
-    await api.post('/reviews', payload)
-    // 新建复盘成功后再解析下一步计划建项目，编辑时不重复创建
-    const steps = (form.value.next_steps || '').trim()
-    if (steps) {
-      creatingProjects.value = true
-      try {
-        const { data } = await api.post('/ai/next-steps', {
-          next_steps: steps,
-          period_date: form.value.period_date,
-        }, { timeout: 60000 })
-        const drafts = data.drafts || []
-        if (drafts.length) {
-          const { data: applied } = await api.post('/ai/apply', {
-            items: drafts.map((d) => ({ kind: d.kind, payload: d.payload })),
-          })
-          // 写一个标记，列表页回来后显示提示
-          sessionStorage.setItem('review_created_projects', String(applied.count || 0))
-        }
-      } catch (e) {
-        // AI 建项目失败不影响复盘保存，静默放过
-        console.warn('自动建项目失败', e)
-      } finally {
-        creatingProjects.value = false
-      }
-    }
-    router.push('/reviews')
+    // 复盘保存成功后，停在页面展示下一步计划的草稿，让用户编辑确认
+    saved.value = true
+    await genPlanDrafts()
   } finally {
     saving.value = false
+  }
+}
+
+async function genPlanDrafts() {
+  const steps = (form.value.next_steps || '').trim()
+  planDrafts.value = []
+  planApplied.value = ''
+  if (!steps) return
+  planLoading.value = true
+  planError.value = ''
+  try {
+    const { data } = await api.post('/ai/next-steps', {
+      next_steps: steps,
+      period_date: form.value.period_date,
+    }, { timeout: 60000 })
+    planDrafts.value = (data.drafts || []).map((d) => ({
+      ...d,
+      checked: d.confidence !== 'low',
+      title: d.kind === 'project' ? d.payload.name : d.payload.title,
+      date: d.kind === 'project' ? d.payload.target_date : d.payload.due_date,
+    }))
+    if (!planDrafts.value.length) {
+      planError.value = '没识别出需要单独跟进的目标，这条计划可以不建条目。'
+    }
+  } catch (e) {
+    const detail = e.response?.data?.detail
+    planError.value = typeof detail === 'string' ? detail : (detail?.message || '识别失败，可以手动新建')
+  } finally {
+    planLoading.value = false
+  }
+}
+
+// 同步草稿卡片上的标题和日期输入到 payload
+function syncDraft(d) {
+  if (d.kind === 'project') {
+    d.payload.name = d.title
+    d.payload.target_date = d.date || null
+  } else {
+    d.payload.title = d.title
+    d.payload.due_date = d.date || null
+  }
+}
+
+async function applyPlan() {
+  const picked = checkedDrafts.value
+  if (!picked.length || applyingPlan.value) return
+  picked.forEach(syncDraft)
+  applyingPlan.value = true
+  planError.value = ''
+  try {
+    const { data } = await api.post('/ai/apply', {
+      items: picked.map((d) => ({ kind: d.kind, payload: d.payload })),
+    })
+    planDrafts.value = planDrafts.value.filter((d) => !d.checked)
+    planApplied.value = `已写入 ${data.count} 条`
+  } catch (e) {
+    const detail = e.response?.data?.detail
+    planError.value = typeof detail === 'string' ? detail : (detail?.message || '写入失败，稍后再试')
+  } finally {
+    applyingPlan.value = false
   }
 }
 
@@ -166,9 +219,46 @@ async function remove() {
       </div>
 
       <div class="form-actions">
-        <button class="btn" @click="router.push('/reviews')">取消</button>
+        <button class="btn" @click="router.push('/reviews')">{{ saved ? '完成' : '取消' }}</button>
         <button v-if="isEdit" class="btn btn-danger" @click="remove">删除</button>
-        <button class="btn btn-primary" @click="save" :disabled="saving || creatingProjects">{{ creatingProjects ? '正在建项目...' : saving ? '保存中...' : '保存' }}</button>
+        <button v-if="!saved" class="btn btn-primary" @click="save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
+      </div>
+    </div>
+
+    <!-- 下一步计划草稿：保存后展示，编辑确认再写入 -->
+    <div v-if="saved" class="card plan-card">
+      <div class="plan-head">
+        <div class="plan-title">下一步计划 · 确认后写入</div>
+        <button class="btn btn-sm" :disabled="planLoading" @click="genPlanDrafts">{{ planLoading ? '识别中...' : '重新识别' }}</button>
+      </div>
+      <div v-if="planLoading" class="muted plan-msg">正在从你写的计划里识别目标...</div>
+      <div v-if="planError" class="plan-error">{{ planError }}</div>
+      <template v-if="planDrafts.length">
+        <div v-for="(d, i) in planDrafts" :key="d.id" class="plan-item" :class="{ unchecked: !d.checked }">
+          <label class="plan-check">
+            <input type="checkbox" v-model="d.checked" />
+            <span class="checkbox-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
+          </label>
+          <div class="plan-body">
+            <input class="plan-title-input" v-model="d.title" placeholder="标题" />
+            <div class="plan-meta">
+              <select class="plan-kind" :value="d.kind" @change="switchDraftKind(d, $event.target.value)">
+                <option value="project">写入项目</option>
+                <option value="study_task">写入学习任务</option>
+              </select>
+              <input class="plan-date" type="date" v-model="d.date" />
+            </div>
+            <div v-if="d.reason" class="plan-reason">{{ d.reason }}</div>
+          </div>
+        </div>
+        <button class="btn btn-primary plan-apply" :disabled="!checkedDrafts.length || applyingPlan" @click="applyPlan">
+          {{ applyingPlan ? '写入中...' : `写入选中的 ${checkedDrafts.length} 条` }}
+        </button>
+      </template>
+      <div v-if="planApplied" class="plan-applied">{{ planApplied }}</div>
+      <div class="plan-foot">
+        <router-link to="/projects">去项目页</router-link>
+        <router-link to="/study">去学习页</router-link>
       </div>
     </div>
 
@@ -249,6 +339,56 @@ async function remove() {
   gap: 10px;
   margin-top: 20px;
 }
+
+.plan-card { margin-top: 16px; animation: rise 0.22s ease; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.plan-title { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+.plan-msg { font-size: 13px; padding: 10px 0; }
+.plan-error { font-size: 12px; color: var(--danger); padding: 8px 0; }
+.plan-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 11px; border-radius: 12px; background: var(--surface-2);
+  margin-bottom: 9px;
+}
+.plan-item.unchecked { opacity: 0.5; }
+.plan-check { flex-shrink: 0; padding-top: 2px; cursor: pointer; }
+.plan-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+.checkbox-box {
+  display: flex; align-items: center; justify-content: center;
+  width: 19px; height: 19px; border-radius: 6px;
+  border: 1.5px solid #c7c7cc; color: #fff; transition: all 0.15s;
+}
+.checkbox-box svg { width: 12px; height: 12px; opacity: 0; }
+.plan-check input:checked + .checkbox-box { background: var(--primary); border-color: var(--primary); }
+.plan-check input:checked + .checkbox-box svg { opacity: 1; }
+.plan-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.plan-title-input {
+  width: 100%; border: none; border-bottom: 0.5px solid var(--separator);
+  background: transparent; font-size: 14px; font-weight: 600; color: var(--text);
+  padding: 2px 0; outline: none;
+}
+.plan-title-input:focus { border-bottom-color: var(--primary); }
+.plan-meta { display: flex; gap: 8px; }
+.plan-kind {
+  border: 1px solid var(--separator); border-radius: 8px;
+  padding: 4px 8px; font-size: 12px; background: var(--surface); color: var(--text);
+  outline: none;
+}
+.plan-date {
+  flex: 1; min-width: 0;
+  border: 1px solid var(--separator); border-radius: 8px;
+  padding: 4px 8px; font-size: 12px; background: var(--surface); color: var(--text-soft);
+  outline: none;
+}
+.plan-reason { font-size: 11px; color: var(--text-soft); }
+.plan-apply { width: 100%; margin-top: 4px; }
+.plan-applied { font-size: 13px; color: var(--success); text-align: center; margin-top: 10px; font-weight: 600; }
+.plan-foot { display: flex; justify-content: center; gap: 20px; margin-top: 14px; }
+.plan-foot a { font-size: 12px; color: var(--primary); }
 
 .tip {
   font-size: 13px;

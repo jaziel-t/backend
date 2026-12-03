@@ -11,9 +11,6 @@ const projects = ref([])
 const reviews = ref([])
 const stats = ref({})
 const checkins = ref([])
-const skills = ref([])
-const notes = ref([])
-const tasks = ref([])
 const loading = ref(true)
 
 // 加号展开菜单
@@ -40,17 +37,6 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
 const activeProjects = computed(() => projects.value.filter((p) => p.status === '进行中'))
 const allMilestones = computed(() => projects.value.flatMap((p) => p.milestones || []))
-const doneMilestones = computed(() => allMilestones.value.filter((m) => m.status === '完成').length)
-const overallProgress = computed(() => {
-  const total = allMilestones.value.length
-  return total ? Math.round((doneMilestones.value / total) * 100) : 0
-})
-
-const doneThisWeek = computed(() => {
-  const start = new Date()
-  start.setDate(start.getDate() - 7)
-  return allMilestones.value.filter((m) => m.status === '完成' && m.completed_at && new Date(m.completed_at) >= start).length
-})
 
 // 近 7 天打卡热力
 const weekHeat = computed(() => {
@@ -65,9 +51,7 @@ const weekHeat = computed(() => {
   return days
 })
 
-const topSkills = computed(() => [...skills.value].sort((a, b) => b.progress - a.progress).slice(0, 3))
-
-// 四张卡的任务标题，各取前 3 条
+// 两张卡的任务标题，各取前 3 条
 const cardProjects = computed(() => projects.value.slice(0, 3))
 const cardDoneMilestones = computed(() => {
   const start = new Date()
@@ -76,8 +60,6 @@ const cardDoneMilestones = computed(() => {
     .filter((m) => m.status === '完成' && m.completed_at && new Date(m.completed_at) >= start)
     .slice(0, 3)
 })
-const cardNotes = computed(() => notes.value.slice(0, 3))
-const cardTasks = computed(() => tasks.value.filter((t) => t.status === '进行中').slice(0, 3))
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -88,28 +70,17 @@ const greeting = computed(() => {
 })
 const todayLabel = computed(() => new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }))
 
-function ringOffset(pct) {
-  const c = 2 * Math.PI * 34
-  return c - (pct / 100) * c
-}
-
 async function loadData() {
-  const [p, r, st, c, s, n, t] = await Promise.all([
+  const [p, r, st, c] = await Promise.all([
     api.get('/projects'),
     api.get('/reviews'),
     api.get('/study/stats'),
     api.get('/study/checkins', { params: { limit: 7 } }),
-    api.get('/study/skills'),
-    api.get('/study/notes'),
-    api.get('/study/tasks'),
   ])
   projects.value = p.data
   reviews.value = r.data.slice(0, 3)
   stats.value = st.data
   checkins.value = c.data
-  skills.value = s.data
-  notes.value = n.data
-  tasks.value = t.data
 }
 
 onMounted(async () => {
@@ -190,24 +161,6 @@ async function onAiApplied() {
           </div>
         </router-link>
 
-        <!-- 项目进度环 -->
-        <div class="widget widget-ring">
-          <div class="w-label">
-            <span class="w-icon blue">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-            </span>
-            项目总进度
-          </div>
-          <div class="ring-wrap">
-            <svg class="ring" viewBox="0 0 80 80">
-              <circle class="ring-bg" cx="40" cy="40" r="34" />
-              <circle class="ring-fg" cx="40" cy="40" r="34" :stroke-dasharray="2 * Math.PI * 34" :stroke-dashoffset="ringOffset(overallProgress)" />
-            </svg>
-            <div class="ring-label">{{ overallProgress }}<span>%</span></div>
-          </div>
-          <div class="ring-caption">{{ doneMilestones }} / {{ allMilestones.length }} 节点完成</div>
-        </div>
-
         <!-- 任务标题小组件 -->
         <router-link to="/projects" class="widget widget-stat blue-tint">
           <div class="w-stat-label">全部项目</div>
@@ -228,46 +181,6 @@ async function onAiApplied() {
             </div>
           </div>
         </div>
-
-        <router-link to="/study" class="widget widget-stat purple-tint">
-          <div class="w-stat-label">学习笔记</div>
-          <div v-if="cardNotes.length === 0" class="w-stat-empty">还没有笔记</div>
-          <div v-else class="w-stat-list">
-            <div v-for="n in cardNotes" :key="n.id" class="w-stat-line">
-              <span class="line-dot purple-dot"></span><span class="w-stat-text">{{ n.title }}</span>
-            </div>
-          </div>
-        </router-link>
-
-        <router-link to="/study" class="widget widget-stat orange-tint">
-          <div class="w-stat-label">在学任务</div>
-          <div v-if="cardTasks.length === 0" class="w-stat-empty">暂无在学任务</div>
-          <div v-else class="w-stat-list">
-            <div v-for="t in cardTasks" :key="t.id" class="w-stat-line">
-              <span class="line-dot orange-dot"></span><span class="w-stat-text">{{ t.title }}</span>
-            </div>
-          </div>
-        </router-link>
-
-        <!-- 技能进度 -->
-        <router-link to="/study" class="widget widget-skills">
-          <div class="w-label">
-            <span class="w-icon purple">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.9 6.3 6.9.8-5 4.7 1.3 6.8L12 17.6 5.9 20.6 7.2 13.8l-5-4.7 6.9-.8z"/></svg>
-            </span>
-            技能进度
-          </div>
-          <div v-if="topSkills.length === 0" class="w-empty">还没有技能记录</div>
-          <div v-else class="skill-list">
-            <div v-for="s in topSkills" :key="s.id" class="skill-item">
-              <div class="skill-item-top">
-                <span class="skill-item-name">{{ s.name }}</span>
-                <span class="skill-item-pct">{{ s.progress }}%</span>
-              </div>
-              <div class="progress-bar"><div class="progress-fill" :style="{ width: s.progress + '%' }"></div></div>
-            </div>
-          </div>
-        </router-link>
 
         <!-- 最近复盘 -->
         <router-link to="/reviews" class="widget widget-reviews">
@@ -448,24 +361,6 @@ async function onAiApplied() {
 .heat-day { font-size: 10px; color: var(--text-soft); }
 .hero-week { font-size: 13px; color: var(--text-soft); margin-top: 14px; font-weight: 500; }
 
-.widget-ring {
-  grid-column: span 2;
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-}
-.widget-ring .w-label { align-self: flex-start; }
-.ring-wrap { position: relative; width: 110px; height: 110px; margin: 2px 0; }
-.ring { width: 100%; height: 100%; transform: rotate(-90deg); }
-.ring-bg { fill: none; stroke: rgba(118, 118, 128, 0.13); stroke-width: 8; }
-.ring-fg { fill: none; stroke: var(--primary); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.6s cubic-bezier(0.32, 0.72, 0, 1); }
-.ring-label {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 28px; font-weight: 700; letter-spacing: -1px;
-  font-variant-numeric: tabular-nums;
-}
-.ring-label span { font-size: 14px; font-weight: 600; color: var(--text-soft); margin-left: 1px; }
-.ring-caption { font-size: 12px; color: var(--text-soft); font-weight: 500; }
-
 .widget-stat {
   grid-column: span 1;
   display: flex; flex-direction: column;
@@ -483,23 +378,12 @@ async function onAiApplied() {
 .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
 .blue-dot { background: var(--primary); }
 .green-dot { background: var(--success); }
-.purple-dot { background: #af52de; }
-.orange-dot { background: var(--warning); }
 .blue-tint { background: linear-gradient(150deg, #fff, #f0f6ff); }
 .green-tint { background: linear-gradient(150deg, #fff, #f0fbf4); }
-.purple-tint { background: linear-gradient(150deg, #fff, #f9f2fd); }
-.orange-tint { background: linear-gradient(150deg, #fff, #fff8f0); }
 
-.widget-skills,
 .widget-reviews,
 .widget-projects { grid-column: span 2; }
 .w-empty { font-size: 13px; color: var(--text-soft); padding: 12px 0; }
-
-.skill-list { display: flex; flex-direction: column; gap: 14px; }
-.skill-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
-.skill-item-name { font-size: 14px; font-weight: 500; }
-.skill-item-pct { font-size: 13px; font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; }
-.skill-item .progress-bar { height: 6px; }
 
 .review-list { display: flex; flex-direction: column; gap: 12px; }
 .review-item { display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; border-bottom: 0.5px solid var(--separator); }
@@ -516,8 +400,6 @@ async function onAiApplied() {
   .widget-grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
   .widget { padding: 15px; border-radius: 18px; }
   .widget-hero { grid-column: span 2; grid-row: auto; }
-  .widget-ring { grid-column: span 2; }
-  .widget-skills,
   .widget-reviews,
   .widget-projects { grid-column: span 2; }
   .hero-num { font-size: 56px; }

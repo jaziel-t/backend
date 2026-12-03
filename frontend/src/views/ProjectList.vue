@@ -17,14 +17,22 @@ const filtered = computed(() => {
   return projects.value.filter((p) => p.status === filter.value)
 })
 
-function progress(p) {
-  const list = p.milestones || []
-  if (!list.length) return 0
-  return Math.round((list.filter((m) => m.status === '完成').length / list.length) * 100)
+const statusOptions = ['规划中', '进行中', '暂停', '完成', '归档']
+
+async function changeStatus(p, newStatus) {
+  if (newStatus === p.status) return
+  const old = p.status
+  p.status = newStatus  // 乐观更新
+  try {
+    await api.put(`/projects/${p.id}`, { status: newStatus })
+  } catch (e) {
+    p.status = old  // 失败回滚
+    alert('状态更新失败，已恢复')
+  }
 }
 
 function statusClass(s) {
-  return { '进行中': 'tag-orange', '完成': 'tag-green', '规划中': 'tag-gray', '暂停': 'tag-red' }[s] || 'tag-gray'
+  return { '进行中': 'tag-orange', '完成': 'tag-green', '规划中': 'tag-gray', '暂停': 'tag-red', '归档': 'tag-gray' }[s] || 'tag-gray'
 }
 
 function priorityClass(p) {
@@ -154,15 +162,13 @@ onMounted(() => {
         </div>
       </div>
       <div class="tags">
-        <span class="tag" :class="statusClass(p.status)">{{ p.status }}</span>
+        <select class="status-select" :class="statusClass(p.status)" :value="p.status" @change="changeStatus(p, $event.target.value)" title="切换状态">
+          <option v-for="s in statusOptions" :key="s" :value="s">{{ s }}</option>
+        </select>
         <span class="tag" :class="priorityClass(p.priority)">{{ p.priority }}优先级</span>
         <span class="tag tag-gray" v-if="p.target_date">目标 {{ p.target_date }}</span>
       </div>
       <div class="muted desc">{{ p.description || '暂无描述' }}</div>
-      <div class="progress-row">
-        <div class="progress-bar"><div class="progress-fill" :style="{ width: progress(p) + '%' }"></div></div>
-        <span class="progress-text">{{ progress(p) }}%</span>
-      </div>
     </div>
   </div>
 </template>
@@ -243,21 +249,21 @@ onMounted(() => {
   white-space: nowrap;
 }
 
-.progress-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.progress-text {
-  font-size: 13px;
+.status-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-soft);
-  width: 38px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  padding: 4px 20px 4px 10px;
+  border-radius: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 11px;
 }
+.status-select:active { opacity: 0.7; }
 
 @media (max-width: 560px) {
   .form-grid {

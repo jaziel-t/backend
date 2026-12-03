@@ -102,7 +102,7 @@ def brief(force: int = 0, db: Session = Depends(get_db)):
 
 @router.post("/next-steps")
 def next_steps(data: NextStepsRequest, db: Session = Depends(get_db)):
-    """把复盘的「下一步计划」拆成项目草稿，前端确认后走 /apply 落库。"""
+    """把复盘的「下一步计划」拆成项目/学习任务草稿，前端编辑确认后走 /apply 落库。"""
     text = (data.next_steps or "").strip()
     if not text:
         return {"drafts": []}
@@ -114,25 +114,39 @@ def next_steps(data: NextStepsRequest, db: Session = Depends(get_db)):
         _ai_error_handler(err)
 
     drafts = []
-    for raw in result.get("projects", []) or []:
+    for raw in result.get("items", []) or []:
         if not isinstance(raw, dict):
             continue
-        name = str(raw.get("name") or "").strip()
-        if not name:
+        kind = raw.get("kind")
+        if kind not in ("project", "study_task"):
             continue
+        title = str(raw.get("title") or "").strip()
+        if not title:
+            continue
+        due = raw.get("due_date")
+        if kind == "project":
+            payload = {
+                "name": title[:100],
+                "status": "规划中",
+                "priority": "中",
+                "target_date": due,
+            }
+            reason = "工作类目标，建成项目"
+        else:
+            payload = {
+                "title": title[:100],
+                "category": str(raw.get("category") or "")[:50],
+                "status": "待学",
+                "progress": 0,
+                "due_date": due,
+            }
+            reason = "学习类目标，建成学习任务"
         drafts.append(DraftItem(
             id=f"ns{len(drafts) + 1}",
-            kind="project",
+            kind=kind,
             action="create",
-            payload={
-                "name": name[:100],
-                "description": str(raw.get("description") or "")[:500],
-                "status": "规划中",
-                "priority": raw.get("priority") if raw.get("priority") in ("高", "中", "低") else "中",
-                "start_date": raw.get("start_date"),
-                "target_date": raw.get("target_date"),
-            },
-            reason="来自复盘下一步计划",
+            payload=payload,
+            reason=reason,
             confidence="medium",
         ))
     return {"drafts": drafts}
