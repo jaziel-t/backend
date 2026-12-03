@@ -1,10 +1,6 @@
 """把 Notion 里当天的笔记同步成即时记录。
 
-两种取数方式：
-1. 配了 NOTION_TOKEN 时走官方 API（稳定，可读私有页）
-2. 没配 token 时走公开读取接口兜底（不用授权，但可能随改版失效）
-
-两者统一成同一种内部块格式，后面的拆条和去重逻辑完全共用。
+走 Notion 官方 API，需要在环境变量里配 NOTION_TOKEN。
 约定：根页面下每个日期子页面是一天的笔记，日期页里的小标题是一条事项。
 """
 import json
@@ -25,19 +21,14 @@ router = APIRouter(prefix="/api/notion", tags=["Notion 同步"])
 
 DEFAULT_PAGE_URL = "https://app.notion.com/p/42b6faf1716d8012b408fa888c35c5ff?source=copy_link"
 OFFICIAL_API = "https://api.notion.com/v1"
-PUBLIC_API = "https://www.notion.so/api/v3/loadPageChunk"
 NOTION_VERSION = "2026-12-01"
 
-HEADER_TYPES = {
-    "heading_1", "heading_2", "heading_3",
-    "header", "sub_header", "sub_sub_header",
-}
+HEADER_TYPES = {"heading_1", "heading_2", "heading_3"}
 TEXT_TYPES = {
     "paragraph", "bulleted_list_item", "numbered_list_item", "quote",
     "to_do", "callout", "code", "toggle",
-    "text", "bulleted_list", "numbered_list", "todo",
 }
-PAGE_TYPES = {"child_page", "page"}
+PAGE_TYPES = {"child_page"}
 
 
 def extract_page_id(url: str | None) -> str:
@@ -47,18 +38,6 @@ def extract_page_id(url: str | None) -> str:
         raise ValueError("链接里找不到页面 ID")
     value = m.group(1).lower()
     return f"{value[:8]}-{value[8:12]}-{value[12:16]}-{value[16:20]}-{value[20:]}"
-
-
-def public_plain_text(value) -> str:
-    """公开接口富文本 [[text, ...], ...] -> 纯文本。"""
-    if not value:
-        return ""
-    if isinstance(value, str):
-        return value
-    try:
-        return "".join(seg[0] for seg in value if isinstance(seg, list) and seg)
-    except Exception:
-        return str(value)
 
 
 def official_block(block: dict) -> dict:
@@ -104,50 +83,6 @@ def load_official_blocks(page_id: str) -> list[dict]:
         if not payload.get("has_more"):
             break
         cursor = payload.get("next_cursor")
-    return result
-
-
-def load_public_blocks(page_id: str) -> list[dict]:
-    """公开接口读取子块，按页面顺序输出，自动翻页。"""
-    blocks: dict = {}
-    cursor = {"stack": []}
-    for _ in range(10):
-        body = json.dumps({
-            "pageId": page_id,
-            "limit": 100,
-            "cursor": cursor,
-            "chunkNumber": 0,
-            "verticalColumns": False,
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            PUBLIC_API,
-            data=body,
-            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"},
-        )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        for block_id, wrapper in payload.get("recordMap", {}).get("block", {}).items():
-            value = wrapper.get("value", {})
-            if isinstance(value, dict) and "value" in value:
-                value = value["value"]
-            blocks[block_id] = value
-        cursor = payload.get("cursor") or {}
-        if not (cursor.get("stack") or []):
-            break
-
-    page = blocks.get(page_id, {})
-    children = page.get("content", []) or []
-    result = []
-    for block_id in children:
-        block = blocks.get(block_id)
-        if not block:
-            continue
-        result.append({
-            "id": block_id,
-            "type": block.get("type"),
-            "title": public_plain_text(block.get("properties", {}).get("title")),
-            "created_time": block.get("created_time"),
-        })
     return result
 
 
@@ -204,12 +139,12 @@ def parse_day_items(blocks: list[dict]) -> list[dict]:
 @router.post("/sync", response_model=NotionSyncResult)
 def sync_notion(payload: NotionSyncRequest, db: Session = Depends(get_db)):
     target = payload.log_date or date.today()
-    use_official = bool(os.getenv("NOTION_TOKEN", "").strip())
-    loader = load_official_blocks if use_official else load_public_blocks
+    if not os.getenv("NOTION_TOKEN", "").strip():
+        raise HTTPException(status_code=503, detail="还没配置 NOTION_TOKEN，请先在 Railway 环境变量里加上")
 
     try:
         root_id = extract_page_id(payload.page_url)
-        root_blocks = loader(root_id)
+        root_blocks = load_official_blocks(root_id)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"读取 Notion 页面失败：{exc}")
 
@@ -218,7 +153,7 @@ def sync_notion(payload: NotionSyncRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail=f"Notion 里没找到 {target.isoformat()} 的日期页")
 
     try:
-        day_blocks = loader(day_id)
+        day_blocks = load_official_blocks(day_id)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"读取日期页失败：{exc}")
 
