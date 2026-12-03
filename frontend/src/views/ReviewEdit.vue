@@ -2,9 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
-import MarkdownIt from 'markdown-it'
 
-const md = new MarkdownIt({ breaks: true, linkify: true })
 const route = useRoute()
 const router = useRouter()
 const isEdit = computed(() => Boolean(route.params.id))
@@ -238,18 +236,12 @@ async function remove() {
       <div v-if="mergedNotice" class="merged-notice">{{ mergedNotice }} · 在「完成事项」里可继续改</div>
 
       <div class="field">
-        <label>{{ fields.find(f => f.key === previewKey).label }}（支持 Markdown）</label>
+        <label>{{ fields.find(f => f.key === previewKey).label }}</label>
         <textarea
           v-model="form[previewKey]"
           :placeholder="fields.find(f => f.key === previewKey).placeholder"
-          rows="7"
+          rows="9"
         ></textarea>
-      </div>
-
-      <div class="preview-box">
-        <div class="preview-label">实时预览</div>
-        <div v-if="form[previewKey]" class="md-body" v-html="md.render(form[previewKey] || '')"></div>
-        <div v-else class="muted preview-empty">左边写点东西，这里会实时显示效果。</div>
       </div>
 
       <div class="form-actions">
@@ -296,13 +288,6 @@ async function remove() {
       </div>
     </div>
 
-    <div class="card tip">
-      <div class="tip-title">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-        Markdown 小抄
-      </div>
-      <div class="muted tip-body"># 标题　**加粗**　- 列表　&gt; 引用　`代码`</div>
-    </div>
   </div>
 </template>
 
@@ -352,26 +337,6 @@ async function remove() {
   background: var(--success-soft); border-radius: 10px;
   padding: 9px 12px; margin-bottom: 14px;
 }
-.preview-box {
-  background: var(--surface-2);
-  border-radius: var(--radius-sm);
-  padding: 14px 15px;
-  min-height: 80px;
-}
-
-.preview-label {
-  font-size: 12px;
-  color: var(--text-soft);
-  font-weight: 600;
-  margin-bottom: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.preview-empty {
-  font-size: 14px;
-}
-
 .form-actions {
   display: flex;
   justify-content: flex-end;
@@ -428,31 +393,6 @@ async function remove() {
 .plan-applied { font-size: 13px; color: var(--success); text-align: center; margin-top: 10px; font-weight: 600; }
 .plan-foot { display: flex; justify-content: center; gap: 20px; margin-top: 14px; }
 .plan-foot a { font-size: 12px; color: var(--primary); }
-
-.tip {
-  font-size: 13px;
-  background: var(--primary-soft);
-}
-
-.tip-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 600;
-  color: var(--primary);
-}
-
-.tip-title svg {
-  width: 17px;
-  height: 17px;
-}
-
-.tip-body {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--text-soft);
-  line-height: 1.9;
-}
 
 @media (max-width: 560px) {
   .basic-grid {

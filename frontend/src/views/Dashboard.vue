@@ -123,67 +123,84 @@ async function onAiApplied() {
     <div v-if="loading" class="loading">加载中...</div>
 
     <template v-else>
-      <AiBrief />
+      <div class="dash-layout">
+        <AiBrief class="area-brief" />
 
-      <TodaySchedule @changed="onAiApplied" />
+        <div class="dash-col col-left">
+          <TodayRest />
+          <WeeklyGoalCard />
+        </div>
 
-      <div class="widget-grid">
-        <!-- 打卡主组件 -->
-        <router-link to="/study" class="widget widget-hero">
-          <div class="w-hero-left">
-            <div class="w-label">
-              <span class="w-icon orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-              </span>
-              学习状态
+        <div class="dash-col col-center">
+          <TodaySchedule @changed="onAiApplied" />
+          <AiAssistant @applied="onAiApplied" />
+        </div>
+
+        <div class="dash-col col-right">
+          <!-- 打卡主组件 -->
+          <router-link to="/study" class="widget widget-hero">
+            <div class="w-hero-left">
+              <div class="w-label">
+                <span class="w-icon orange">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+                </span>
+                学习状态
+              </div>
+              <div class="hero-num">{{ stats.checkin_streak || 0 }}<span class="hero-unit">天</span></div>
+              <div class="hero-sub">连续打卡中</div>
             </div>
-            <div class="hero-num">{{ stats.checkin_streak || 0 }}<span class="hero-unit">天</span></div>
-            <div class="hero-sub">连续打卡中</div>
-          </div>
-          <div class="w-hero-right">
-            <div class="heat-title">近 7 天</div>
-            <div class="heat-row">
-              <div v-for="(d, i) in weekHeat" :key="d.key" class="heat-cell-wrap">
-                <div class="heat-cell" :class="{ active: d.duration > 0 }" :style="d.duration > 0 ? { opacity: 0.5 + Math.min(d.duration, 120) / 240 } : {}"></div>
-                <span class="heat-day">{{ d.label }}</span>
+            <div class="w-hero-right">
+              <div class="heat-title">近 7 天</div>
+              <div class="heat-row">
+                <div v-for="(d, i) in weekHeat" :key="d.key" class="heat-cell-wrap">
+                  <div class="heat-cell" :class="{ active: d.duration > 0 }" :style="d.duration > 0 ? { opacity: 0.5 + Math.min(d.duration, 120) / 240 } : {}"></div>
+                  <span class="heat-day">{{ d.label }}</span>
+                </div>
+              </div>
+              <div class="hero-week">本周 {{ stats.week_minutes || 0 }} 分钟</div>
+            </div>
+          </router-link>
+
+          <!-- 最近复盘 -->
+          <router-link to="/reviews" class="widget widget-reviews">
+            <div class="w-label">
+              <span class="w-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+              </span>
+              最近复盘
+            </div>
+            <div v-if="reviews.length === 0" class="w-empty">还没有复盘记录</div>
+            <div v-else class="review-list">
+              <div v-for="r in reviews" :key="r.id" class="review-item">
+                <span class="review-date">{{ r.period_date }} · {{ r.review_type }}</span>
+                <span class="review-summary">{{ r.summary || '（无总结）' }}</span>
               </div>
             </div>
-            <div class="hero-week">本周 {{ stats.week_minutes || 0 }} 分钟</div>
-          </div>
-        </router-link>
-
-        <!-- 今日休息 -->
-        <TodayRest />
-
-        <!-- 本周目标 -->
-        <WeeklyGoalCard />
-
-        <!-- 最近复盘 -->
-        <router-link to="/reviews" class="widget widget-reviews">
-          <div class="w-label">
-            <span class="w-icon green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-            </span>
-            最近复盘
-          </div>
-          <div v-if="reviews.length === 0" class="w-empty">还没有复盘记录</div>
-          <div v-else class="review-list">
-            <div v-for="r in reviews" :key="r.id" class="review-item">
-              <span class="review-date">{{ r.period_date }} · {{ r.review_type }}</span>
-              <span class="review-summary">{{ r.summary || '（无总结）' }}</span>
-            </div>
-          </div>
-        </router-link>
-
-        <!-- AI 助手 -->
-        <AiAssistant @applied="onAiApplied" />
+          </router-link>
+        </div>
       </div>
     </template>
   </div>
 </template>
 
 <style scoped>
-.dashboard { max-width: 820px; }
+.dashboard { max-width: 1280px; position: relative; }
+
+/* 背景光斑：玻璃卡片透出颜色才出效果，只在桌面显示 */
+.dashboard::before {
+  content: '';
+  position: absolute;
+  inset: -40px -20px auto -20px;
+  height: 620px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 55% at 18% 22%, rgba(0, 122, 255, 0.13), transparent 70%),
+    radial-gradient(ellipse 38% 48% at 82% 12%, rgba(175, 82, 222, 0.11), transparent 70%),
+    radial-gradient(ellipse 45% 50% at 70% 85%, rgba(52, 199, 89, 0.10), transparent 70%),
+    radial-gradient(ellipse 35% 40% at 10% 88%, rgba(255, 149, 0, 0.09), transparent 70%);
+  filter: blur(6px);
+}
 
 .dash-header {
   display: flex;
@@ -261,11 +278,22 @@ async function onAiApplied() {
 .menu-leave-active { transition: opacity 0.12s ease, transform 0.14s ease; }
 .menu-enter-from, .menu-leave-to { opacity: 0; transform: scale(0.9) translateY(-6px); }
 
-.widget-grid {
+/* 三栏：中间放排期与 AI 助手两张大卡，两侧竖排小卡 */
+.dash-layout {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
+.area-brief { grid-column: 1 / -1; }
+.dash-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.dash-col > :deep(.widget),
+.dash-col > :deep(.ai-widget) { margin-bottom: 0; }
 
 .widget {
   background: var(--surface);
@@ -276,6 +304,27 @@ async function onAiApplied() {
   transition: transform 0.12s, opacity 0.12s;
 }
 .widget:active { transform: scale(0.985); }
+
+/* 玻璃拟态：桌面端把卡片做成半透明磨砂，透出底层光斑 */
+@media (min-width: 901px) {
+  .dash-layout :deep(.widget),
+  .dash-layout :deep(.ai-widget) {
+    background: rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  .dash-layout :deep(.ai-brief) {
+    background: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+  .dash-layout :deep(.schedule-widget) { margin-bottom: 0; }
+  .dash-col :deep(.widget-hero) { background: rgba(235, 244, 255, 0.66); }
+  .dash-col :deep(.week-goal-widget) { background: rgba(238, 250, 242, 0.66); }
+}
 
 .w-label {
   display: flex; align-items: center; gap: 8px;
@@ -294,8 +343,6 @@ async function onAiApplied() {
 .w-icon.purple { background: rgba(175, 82, 222, 0.13); color: #af52de; }
 
 .widget-hero {
-  grid-column: span 2;
-  grid-row: span 2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -322,7 +369,6 @@ async function onAiApplied() {
 .hero-week { font-size: 13px; color: var(--text-soft); margin-top: 14px; font-weight: 500; }
 
 .widget-stat {
-  grid-column: span 1;
   display: flex; flex-direction: column;
   min-height: 130px;
 }
@@ -339,8 +385,6 @@ async function onAiApplied() {
 .green-dot { background: var(--success); }
 .green-tint { background: linear-gradient(150deg, #fff, #f0fbf4); }
 
-.widget-reviews,
-.widget-projects { grid-column: span 2; }
 .w-empty { font-size: 13px; color: var(--text-soft); padding: 12px 0; }
 
 .review-list { display: flex; flex-direction: column; gap: 12px; }
@@ -354,12 +398,21 @@ async function onAiApplied() {
 .project-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-item-tag { font-size: 11px; font-weight: 600; color: var(--danger); background: var(--danger-soft); padding: 2px 8px; border-radius: 10px; flex-shrink: 0; }
 
+/* 平板与手机：回退成单列纵向排布，关掉光斑和玻璃 */
+@media (max-width: 900px) {
+  .dash-layout { display: flex; flex-direction: column; gap: 12px; }
+  .dash-col { gap: 12px; }
+  .dashboard::before { display: none; }
+
+  /* 手机上排期和 AI 助手优先，简报始终在最前 */
+  .area-brief { order: 0; }
+  .col-center { order: 1; }
+  .col-left { order: 2; }
+  .col-right { order: 3; }
+}
+
 @media (max-width: 640px) {
-  .widget-grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
   .widget { padding: 15px; border-radius: 18px; }
-  .widget-hero { grid-column: span 2; grid-row: auto; }
-  .widget-reviews,
-  .widget-projects { grid-column: span 2; }
   .hero-num { font-size: 56px; }
   .widget-stat { min-height: 118px; }
 }
