@@ -184,23 +184,7 @@ async function onAiApplied() {
 </template>
 
 <style scoped>
-.dashboard { max-width: 1280px; position: relative; }
-
-/* 背景光斑：玻璃卡片透出颜色才出效果，只在桌面显示 */
-.dashboard::before {
-  content: '';
-  position: absolute;
-  inset: -40px -20px auto -20px;
-  height: 620px;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 42% 55% at 18% 22%, rgba(0, 122, 255, 0.13), transparent 70%),
-    radial-gradient(ellipse 38% 48% at 82% 12%, rgba(175, 82, 222, 0.11), transparent 70%),
-    radial-gradient(ellipse 45% 50% at 70% 85%, rgba(52, 199, 89, 0.10), transparent 70%),
-    radial-gradient(ellipse 35% 40% at 10% 88%, rgba(255, 149, 0, 0.09), transparent 70%);
-  filter: blur(6px);
-}
+.dashboard { max-width: 1280px; }
 
 .dash-header {
   display: flex;
@@ -305,27 +289,6 @@ async function onAiApplied() {
 }
 .widget:active { transform: scale(0.985); }
 
-/* 玻璃拟态：桌面端把卡片做成半透明磨砂，透出底层光斑 */
-@media (min-width: 901px) {
-  .dash-layout :deep(.widget),
-  .dash-layout :deep(.ai-widget) {
-    background: rgba(255, 255, 255, 0.62);
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
-    backdrop-filter: blur(20px) saturate(170%);
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  }
-  .dash-layout :deep(.ai-brief) {
-    background: rgba(255, 255, 255, 0.55);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
-    backdrop-filter: blur(18px) saturate(170%);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-  }
-  .dash-layout :deep(.schedule-widget) { margin-bottom: 0; }
-  .dash-col :deep(.widget-hero) { background: rgba(235, 244, 255, 0.66); }
-  .dash-col :deep(.week-goal-widget) { background: rgba(238, 250, 242, 0.66); }
-}
-
 .w-label {
   display: flex; align-items: center; gap: 8px;
   font-size: 13px; font-weight: 600; color: var(--text-soft);
@@ -398,11 +361,11 @@ async function onAiApplied() {
 .project-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-item-tag { font-size: 11px; font-weight: 600; color: var(--danger); background: var(--danger-soft); padding: 2px 8px; border-radius: 10px; flex-shrink: 0; }
 
-/* 平板与手机：回退成单列纵向排布，关掉光斑和玻璃 */
+/* 平板与手机：回退成单列纵向排布，卡片撑满屏宽 */
 @media (max-width: 900px) {
-  .dash-layout { display: flex; flex-direction: column; gap: 12px; }
-  .dash-col { gap: 12px; }
-  .dashboard::before { display: none; }
+  .dash-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .dash-col { width: 100%; gap: 12px; }
+  .dash-layout > *, .dash-col > * { width: 100%; }
 
   /* 手机上排期和 AI 助手优先，简报始终在最前 */
   .area-brief { order: 0; }
