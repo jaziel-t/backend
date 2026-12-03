@@ -9,6 +9,7 @@
 - **本周目标**：卡片右上角点加号，从项目或学习任务里挑出本周重点，勾选完成，每周一自动换一组
 - **今日休息**：按 10/11/14/15/16/17 六个时间点提醒喝水、站立、远眺，每记一次亮一个绿灯，每个提醒时段只能记一次
 - **即时记录**：随手记当天做的事（标题、描述、时间默认当前），写复盘时自动并入当天复盘的「完成事项」，不会重复添加
+- **Notion 同步**：在记录页点「同步 Notion」，把公开页面里当天日期笔记的小标题拉成即时记录，正文并存到描述里；按 Notion 块 ID 去重，重复点不会重复写入
 - **AI 助手**：基于 Kimi 大模型，能根据现状给建议、做学习路径推荐、卡点分析、写复盘草稿、生成每日简报。AI 只生成草稿，你勾选确认后才会写入数据库
 - **AI 设定**：在 AI 助手卡片左下角点「AI 设定」，写一段关于你的背景，所有 AI 功能都会参考。数据只存你自己的数据库
 
@@ -44,7 +45,7 @@ npm run dev
 
 ### 第一步：Supabase 数据库
 
-已经在 Supabase 建好项目，一共十一张表（projects / milestones / reviews 三张项目相关，study_tasks / study_notes / skills / checkins 四张学习相关，schedules / ai_settings / instant_logs / weekly_goals 四张后加的）。后加的表要在 Supabase SQL Editor 执行建表 SQL：依次执行 `backend/migration_v2.sql`、`backend/migration_v3.sql`（即时记录）、`backend/migration_v4.sql`（本周目标）。已有表不受影响。建完表后找到连接串：
+已经在 Supabase 建好项目，一共十二张表（projects / milestones / reviews 三张项目相关，study_tasks / study_notes / skills / checkins 四张学习相关，schedules / ai_settings / instant_logs / weekly_goals / notion_sync_states 五张后加的）。后加的表要在 Supabase SQL Editor 执行建表 SQL：依次执行 `backend/migration_v2.sql`、`backend/migration_v3.sql`（即时记录）、`backend/migration_v4.sql`（本周目标）、`backend/migration_v5.sql`（Notion 同步状态）。已有表不受影响。建完表后找到连接串：
 
 打开你的项目，看页面**右上角**（项目名旁边），有个 **Connect** 按钮，点它。
 
@@ -138,12 +139,13 @@ D:/LEX/project/
 ├── backend/
 │   ├── main.py            # 应用入口
 │   ├── database.py        # 数据库连接（本地 SQLite / 云端 PostgreSQL 自动切换）
-│   ├── models.py          # 十一张表的数据结构（项目 3 + 学习 4 + 排期/AI设定/即时记录/本周目标 4）
+│   ├── models.py          # 十二张表的数据结构（项目 3 + 学习 4 + 排期/AI设定/即时记录/本周目标/Notion同步 5）
 │   ├── schemas.py         # 接口输入输出的数据结构
 │   ├── migration_v2.sql   # 排期 + AI 设定的 Supabase 建表 SQL
 │   ├── migration_v3.sql   # 即时记录的 Supabase 建表 SQL
 │   ├── migration_v4.sql   # 本周目标的 Supabase 建表 SQL
-│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / 排期 / 即时记录 / 本周目标 / AI）
+│   ├── migration_v5.sql   # Notion 同步状态的 Supabase 建表 SQL
+│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / 排期 / 即时记录 / 本周目标 / Notion同步 / AI）
 │   ├── ai_client.py       # Kimi 调用封装
 │   ├── ai_context.py      # 上下文组装和提示词
 │   ├── requirements.txt

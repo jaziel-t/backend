@@ -18,6 +18,9 @@ const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
 const editingId = ref(null)
+const syncing = ref(false)
+const syncMsg = ref('')
+const syncFailed = ref(false)
 
 const form = ref({ title: '', description: '', log_date: localDateKey(new Date()), log_time: localTimeKey(new Date()) })
 const showForm = ref(false)
@@ -95,6 +98,23 @@ async function remove(item) {
   }
 }
 
+async function syncNotion() {
+  if (syncing.value) return
+  syncing.value = true
+  syncMsg.value = ''
+  syncFailed.value = false
+  try {
+    const { data } = await api.post('/notion/sync', { log_date: selectedDate.value })
+    syncMsg.value = data.message
+    await load()
+  } catch (e) {
+    syncFailed.value = true
+    syncMsg.value = e.response?.data?.detail || '同步失败，稍后再试'
+  } finally {
+    syncing.value = false
+  }
+}
+
 function shiftDate(days) {
   const d = new Date(`${selectedDate.value}T12:00:00`)
   d.setDate(d.getDate() + days)
@@ -112,7 +132,10 @@ onMounted(() => {
   <div class="page">
     <div class="page-header">
       <h1 class="page-title">即时记录</h1>
-      <button class="btn btn-primary" @click="openForm(null)">+ 记一笔</button>
+      <div class="header-actions">
+        <button class="btn" :disabled="syncing" @click="syncNotion">{{ syncing ? '同步中...' : '同步 Notion' }}</button>
+        <button class="btn btn-primary" @click="openForm(null)">+ 记一笔</button>
+      </div>
     </div>
 
     <div class="date-bar">
@@ -126,7 +149,8 @@ onMounted(() => {
       <span v-if="isToday" class="date-tag">今天</span>
     </div>
 
-    <div class="hint">写复盘时，这天的记录会自动加到「完成事项」里，改完再保存。</div>
+    <div class="hint">写复盘时，这天的记录会自动加到「完成事项」里，改完再保存。点「同步 Notion」会把当天笔记里的小标题拉成记录，重复点不会重复写入。</div>
+    <div v-if="syncMsg" class="sync-msg" :class="{ failed: syncFailed }">{{ syncMsg }}</div>
 
     <div v-if="showForm" class="card form-card">
       <div class="field">
@@ -172,6 +196,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.header-actions .btn:disabled { opacity: 0.6; }
+.sync-msg {
+  font-size: 12px; line-height: 1.5; margin: -6px 0 14px;
+  color: var(--success); background: var(--success-soft);
+  padding: 8px 11px; border-radius: 10px;
+}
+.sync-msg.failed { color: var(--danger); background: var(--danger-soft); }
 .date-bar {
   display: flex; align-items: center; gap: 8px;
   margin-bottom: 12px;

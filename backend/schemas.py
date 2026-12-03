@@ -355,6 +355,20 @@ class InstantLogOut(ORMBase, InstantLogBase):
     updated_at: datetime
 
 
+# ---------- Notion 同步 ----------
+
+class NotionSyncRequest(BaseModel):
+    page_url: Optional[str] = None
+    log_date: Optional[date] = None
+
+
+class NotionSyncResult(BaseModel):
+    created: int
+    skipped: int
+    title: Optional[str] = None
+    message: str
+
+
 # ---------- AI 配置 ----------
 
 class AiSettingOut(ORMBase):

@@ -167,6 +167,16 @@ class InstantLog(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
 
+class NotionSyncState(Base):
+    """Notion 同步状态：记录已同步的块，重复点同步不会写入重复记录"""
+    __tablename__ = "notion_sync_states"
+
+    id = uuid_column()
+    source_key = Column(String(300), nullable=False, unique=True, index=True)
+    log_id = Column(UUIDType(), nullable=True)
+    synced_at = ts_column()
+
+
 class WeeklyGoal(Base):
     """本周目标：从项目 / 学习任务里挑出来重点跟进的条目"""
     __tablename__ = "weekly_goals"
