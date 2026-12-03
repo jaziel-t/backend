@@ -33,7 +33,7 @@ function onMark() {
   <div class="widget widget-stat rest-widget">
     <div class="w-stat-label">今日休息</div>
     <div class="rest-lights">
-      <span v-for="(on, i) in lights" :key="i" class="rest-light" :class="{ on }"></span>
+      <span v-for="(on, i) in lights" :key="i" class="rest-light" :class="{ on }" :title="`第 ${i + 1} 次休息`"></span>
     </div>
     <div class="rest-num">{{ todayCount }}<span>/ {{ totalLights }} 次</span></div>
     <div class="rest-next">下次提醒 {{ nextLabel }}</div>
@@ -47,7 +47,7 @@ function onMark() {
     <button class="rest-mark" :disabled="!canMark" @click="onMark">
       {{ canMark ? '记一次休息' : '下次提醒后可再记' }}
     </button>
-    <div class="rest-note">每个提醒时段只能记一次 · 提醒仅在页面打开时生效</div>
+    <div class="rest-note">每次休息点亮一个绿灯 · 每个提醒时段只能记一次</div>
   </div>
 </template>
 
@@ -64,9 +64,9 @@ function onMark() {
   min-width: 0;
 }
 .w-stat-label { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 8px; }
-.rest-lights { display: flex; gap: 6px; margin-bottom: 8px; }
+.rest-lights { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
 .rest-light {
-  flex: 1; max-width: 19px; aspect-ratio: 1; border-radius: 50%;
+  width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%;
   background: rgba(118, 118, 128, 0.16);
   border: 1px solid rgba(118, 118, 128, 0.12);
   transition: background 0.2s, box-shadow 0.2s;
@@ -98,6 +98,8 @@ function onMark() {
 
 @media (max-width: 640px) {
   .rest-widget { padding: 15px; border-radius: 18px; min-height: 134px; }
+  .rest-lights { gap: 5px; }
+  .rest-light { width: 17px; height: 17px; }
   .rest-enable, .rest-mark { min-height: 40px; }
 }
 </style>

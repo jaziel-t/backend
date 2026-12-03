@@ -6,6 +6,7 @@
 - **学习**：和项目独立的一套，含学习任务、读书笔记、技能追踪、每日打卡四个标签
 - **概览**：iOS 小组件拼贴式驾驶舱，卡片直接显示最近的任务标题，还有今日排期和折叠式 AI 助手
 - **今日排期**：上午/下午/晚上三档，每个框内点「添加」从项目/学习任务里选，或直接输入临时任务；支持拖拽换档排序，也能让 AI 一键排期
+- **本周目标**：卡片右上角点加号，从项目或学习任务里挑出本周重点，勾选完成，每周一自动换一组
 - **今日休息**：按 10/11/14/15/16/17 六个时间点提醒喝水、站立、远眺，每记一次亮一个绿灯，每个提醒时段只能记一次
 - **即时记录**：随手记当天做的事（标题、描述、时间默认当前），写复盘时自动并入当天复盘的「完成事项」，不会重复添加
 - **AI 助手**：基于 Kimi 大模型，能根据现状给建议、做学习路径推荐、卡点分析、写复盘草稿、生成每日简报。AI 只生成草稿，你勾选确认后才会写入数据库
@@ -43,7 +44,7 @@ npm run dev
 
 ### 第一步：Supabase 数据库
 
-已经在 Supabase 建好项目，一共十张表（projects / milestones / reviews 三张项目相关，study_tasks / study_notes / skills / checkins 四张学习相关，schedules / ai_settings / instant_logs 三张后加的）。后加的表要在 Supabase SQL Editor 执行建表 SQL：先打开 `backend/migration_v2.sql` 贴进去 Run，再执行 `backend/migration_v3.sql`（即时记录）。已有表不受影响。建完表后找到连接串：
+已经在 Supabase 建好项目，一共十一张表（projects / milestones / reviews 三张项目相关，study_tasks / study_notes / skills / checkins 四张学习相关，schedules / ai_settings / instant_logs / weekly_goals 四张后加的）。后加的表要在 Supabase SQL Editor 执行建表 SQL：依次执行 `backend/migration_v2.sql`、`backend/migration_v3.sql`（即时记录）、`backend/migration_v4.sql`（本周目标）。已有表不受影响。建完表后找到连接串：
 
 打开你的项目，看页面**右上角**（项目名旁边），有个 **Connect** 按钮，点它。
 
@@ -137,11 +138,12 @@ D:/LEX/project/
 ├── backend/
 │   ├── main.py            # 应用入口
 │   ├── database.py        # 数据库连接（本地 SQLite / 云端 PostgreSQL 自动切换）
-│   ├── models.py          # 十张表的数据结构（项目 3 + 学习 4 + 排期/AI设定/即时记录 3）
+│   ├── models.py          # 十一张表的数据结构（项目 3 + 学习 4 + 排期/AI设定/即时记录/本周目标 4）
 │   ├── schemas.py         # 接口输入输出的数据结构
 │   ├── migration_v2.sql   # 排期 + AI 设定的 Supabase 建表 SQL
 │   ├── migration_v3.sql   # 即时记录的 Supabase 建表 SQL
-│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / 排期 / 即时记录 / AI）
+│   ├── migration_v4.sql   # 本周目标的 Supabase 建表 SQL
+│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / 排期 / 即时记录 / 本周目标 / AI）
 │   ├── ai_client.py       # Kimi 调用封装
 │   ├── ai_context.py      # 上下文组装和提示词
 │   ├── requirements.txt
@@ -150,7 +152,7 @@ D:/LEX/project/
 ├── frontend/
 │   ├── src/
 │   │   ├── views/         # 八个页面（概览 / 项目 / 项目详情 / 学习 / 复盘列表 / 复盘编辑 / 即时记录 / AI 设定）
-│   │   ├── components/    # 节点卡片、复盘卡片、AI 简报、AI 助手、今日排期、今日休息
+│   │   ├── components/    # 节点卡片、复盘卡片、AI 简报、AI 助手、今日排期、今日休息、本周目标
 │   │   ├── api/           # 请求封装
 │   │   └── router/        # 路由
 │   ├── vercel.json

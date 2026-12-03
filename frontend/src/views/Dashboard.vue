@@ -6,6 +6,7 @@ import AiBrief from '../components/AiBrief.vue'
 import AiAssistant from '../components/AiAssistant.vue'
 import TodaySchedule from '../components/TodaySchedule.vue'
 import TodayRest from '../components/TodayRest.vue'
+import WeeklyGoalCard from '../components/WeeklyGoalCard.vue'
 
 const router = useRouter()
 const projects = ref([])
@@ -38,9 +39,6 @@ function onDocClick(e) {
 onMounted(() => document.addEventListener('click', onDocClick))
 onUnmounted(() => document.removeEventListener('click', onDocClick))
 
-const activeProjects = computed(() => projects.value.filter((p) => p.status === '进行中'))
-const allMilestones = computed(() => projects.value.flatMap((p) => p.milestones || []))
-
 // 近 7 天打卡热力
 const weekHeat = computed(() => {
   const map = new Map(checkins.value.map((c) => [c.checkin_date, c.duration]))
@@ -52,15 +50,6 @@ const weekHeat = computed(() => {
     days.push({ key, label: ['日', '一', '二', '三', '四', '五', '六'][d.getDay()], duration: map.get(key) || 0 })
   }
   return days
-})
-
-// 本周目标卡：最近 7 天完成的节点，取前 3 条
-const cardDoneMilestones = computed(() => {
-  const start = new Date()
-  start.setDate(start.getDate() - 7)
-  return allMilestones.value
-    .filter((m) => m.status === '完成' && m.completed_at && new Date(m.completed_at) >= start)
-    .slice(0, 3)
 })
 
 const greeting = computed(() => {
@@ -110,7 +99,12 @@ async function onAiApplied() {
         <h1 class="dash-title">概览</h1>
         <div class="dash-date">{{ todayLabel }}</div>
       </div>
-      <div class="quick-menu-wrap">
+      <div class="dash-actions">
+        <router-link to="/logs?new=1" class="quick-log">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          记一笔
+        </router-link>
+        <div class="quick-menu-wrap">
         <transition name="menu">
           <div v-if="menuOpen" class="quick-menu">
             <button v-for="a in quickActions" :key="a.key" class="quick-menu-item" @click="runAction(a)">
@@ -128,6 +122,7 @@ async function onAiApplied() {
         <button class="quick-write" :class="{ open: menuOpen }" @click="menuOpen = !menuOpen" title="新建">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
+        </div>
       </div>
     </div>
 
@@ -166,15 +161,8 @@ async function onAiApplied() {
         <!-- 今日休息 -->
         <TodayRest />
 
-        <div class="widget widget-stat green-tint">
-          <div class="w-stat-label">本周目标</div>
-          <div v-if="cardDoneMilestones.length === 0" class="w-stat-empty">本周还没完成目标</div>
-          <div v-else class="w-stat-list">
-            <div v-for="m in cardDoneMilestones" :key="m.id" class="w-stat-line">
-              <span class="line-dot green-dot"></span><span class="w-stat-text">{{ m.title }}</span>
-            </div>
-          </div>
-        </div>
+        <!-- 本周目标 -->
+        <WeeklyGoalCard />
 
         <!-- 最近复盘 -->
         <router-link to="/reviews" class="widget widget-reviews">
@@ -189,23 +177,6 @@ async function onAiApplied() {
             <div v-for="r in reviews" :key="r.id" class="review-item">
               <span class="review-date">{{ r.period_date }} · {{ r.review_type }}</span>
               <span class="review-summary">{{ r.summary || '（无总结）' }}</span>
-            </div>
-          </div>
-        </router-link>
-
-        <!-- 进行中项目 -->
-        <router-link to="/projects" class="widget widget-projects">
-          <div class="w-label">
-            <span class="w-icon orange">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            </span>
-            进行中的项目
-          </div>
-          <div v-if="activeProjects.length === 0" class="w-empty">暂无进行中的项目</div>
-          <div v-else class="project-list">
-            <div v-for="p in activeProjects" :key="p.id" class="project-item">
-              <span class="project-item-name">{{ p.name }}</span>
-              <span class="project-item-tag" v-if="p.priority === '高'">高</span>
             </div>
           </div>
         </router-link>
@@ -231,7 +202,16 @@ async function onAiApplied() {
 .dash-title { margin: 2px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.15; }
 .dash-date { font-size: 13px; color: var(--text-soft); }
 
-.quick-menu-wrap { position: relative; margin-top: 6px; }
+.dash-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.quick-log {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 8px 12px; border-radius: 11px;
+  background: var(--success-soft); color: var(--success);
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.quick-log svg { width: 14px; height: 14px; }
+.quick-log:active { opacity: 0.7; }
+.quick-menu-wrap { position: relative; }
 
 .quick-write {
   position: relative;

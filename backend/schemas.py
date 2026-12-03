@@ -302,6 +302,33 @@ class ScheduleReorderRequest(BaseModel):
     items: List[ScheduleReorderItem]
 
 
+# ---------- 本周目标 ----------
+
+class WeeklyGoalBase(BaseModel):
+    week_start: date
+    source_type: str = "project"
+    source_id: Optional[str] = None
+    title: str
+    status: str = "待办"
+    sort_order: int = 0
+
+
+class WeeklyGoalCreate(WeeklyGoalBase):
+    pass
+
+
+class WeeklyGoalUpdate(BaseModel):
+    title: Optional[str] = None
+    status: Optional[str] = None
+    sort_order: Optional[int] = None
+
+
+class WeeklyGoalOut(ORMBase, WeeklyGoalBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+
+
 # ---------- 即时记录 ----------
 
 class InstantLogBase(BaseModel):

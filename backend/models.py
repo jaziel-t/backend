@@ -167,6 +167,21 @@ class InstantLog(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
 
+class WeeklyGoal(Base):
+    """本周目标：从项目 / 学习任务里挑出来重点跟进的条目"""
+    __tablename__ = "weekly_goals"
+
+    id = uuid_column()
+    week_start = Column(Date, nullable=False, index=True)
+    source_type = Column(String(20), nullable=False, default="project", server_default=text("'project'"))  # project / study_task
+    source_id = Column(UUIDType(), nullable=True)
+    title = Column(String(200), nullable=False)
+    status = Column(String(20), nullable=False, default="待办", server_default=text("'待办'"))
+    sort_order = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at = ts_column()
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
+
+
 class AiSetting(Base):
     """AI 配置：用户写的一段背景信息，单例，key 固定为 profile"""
     __tablename__ = "ai_settings"

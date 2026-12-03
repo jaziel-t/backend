@@ -67,10 +67,7 @@ async function mergeLogs(periodDate) {
     for (const log of data) {
       const line = logLine(log)
       if (current.includes(line) || additions.some((x) => x.includes(line))) continue
-      const block = log.description
-        ? `${line}\n  ${String(log.description).replace(/\n/g, '\n  ')}`
-        : line
-      additions.push(block)
+      additions.push(line)
     }
     if (!additions.length) return
     form.value.achievements = [current.trim(), additions.join('\n')].filter(Boolean).join('\n')
