@@ -10,15 +10,16 @@ const slots = [
   { key: 'evening', label: '晚上', icon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>' },
 ]
 
-const today = new Date().toISOString().slice(0, 10)
+function localDateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const today = localDateKey(new Date())
 const items = ref([])
 const loading = ref(true)
 const error = ref('')
 
-// 添加临时任务
-const adding = ref(false)
-const newTitle = ref('')
-const newSlot = ref('morning')
+// 弹窗里直接输入临时任务
+const manualTitle = ref('')
 const addingBusy = ref(false)
 
 // 手动排期：点时间段从项目/学习任务里挑
@@ -91,24 +92,25 @@ async function removeItem(id) {
 }
 
 async function addTask() {
-  const title = newTitle.value.trim()
-  if (!title || addingBusy.value) return
+  const title = manualTitle.value.trim()
+  const slot = pickerSlot.value
+  if (!title || !slot || addingBusy.value) return
   addingBusy.value = true
   try {
     const { data } = await api.post('/schedule', {
       schedule_date: today,
-      slot: newSlot.value,
+      slot,
       title,
       status: '待办',
       source: 'manual',
-      sort_order: bySlot.value[newSlot.value].length,
+      sort_order: bySlot.value[slot].length,
     })
     items.value.push(data)
-    newTitle.value = ''
-    adding.value = false
+    manualTitle.value = ''
+    pickerSlot.value = null
     emit('changed')
   } catch (e) {
-    error.value = '添加失败，稍后再试'
+    pickerError.value = '添加失败，稍后再试'
   } finally {
     addingBusy.value = false
   }
@@ -119,6 +121,7 @@ async function openPicker(slot) {
   if (drag.value || pickerBusy.value) return
   pickerSlot.value = slot
   pickerError.value = ''
+  manualTitle.value = ''
   candidates.value = { projects: [], tasks: [] }
   pickerLoading.value = true
   try {
@@ -310,21 +313,10 @@ onMounted(load)
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
           {{ aiBusy ? '排期中...' : 'AI 排期' }}
         </button>
-        <button class="sched-btn" @click="adding = !adding" title="加临时任务">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
       </div>
     </div>
 
     <div v-if="error" class="sched-error">{{ error }}</div>
-
-    <div v-if="adding" class="add-row">
-      <input v-model="newTitle" class="add-input" placeholder="临时任务，比如：整理面试材料" @keydown.enter="addTask" />
-      <select v-model="newSlot" class="add-slot">
-        <option v-for="s in slots" :key="s.key" :value="s.key">{{ s.label }}</option>
-      </select>
-      <button class="add-go" :disabled="!newTitle.trim() || addingBusy" @click="addTask">加</button>
-    </div>
 
     <div v-if="loading" class="sched-loading">加载中...</div>
     <template v-else>
@@ -342,10 +334,9 @@ onMounted(load)
         <div class="slot-label">
           <span class="slot-icon" v-html="`<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>${s.icon}</svg>`"></span>
           {{ s.label }}
-          <span class="slot-add">+</span>
         </div>
         <div class="slot-items">
-          <div v-if="bySlot[s.key].length === 0" class="slot-empty">点这里，从项目 / 学习任务添加</div>
+          <div v-if="bySlot[s.key].length === 0" class="slot-empty">还没有安排</div>
           <div
             v-for="item in bySlot[s.key]"
             :key="item.id"
@@ -366,6 +357,10 @@ onMounted(load)
               <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
             </button>
           </div>
+          <button class="slot-add-row" :disabled="Boolean(drag && drag.active)" @click.stop="openPicker(s.key)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            添加
+          </button>
         </div>
       </div>
 
@@ -451,6 +446,18 @@ onMounted(load)
             </template>
           </div>
           <div class="picker-foot">
+            <div class="picker-manual">
+              <input
+                v-model="manualTitle"
+                class="picker-manual-input"
+                placeholder="或者直接输入临时任务"
+                :disabled="pickerBusy"
+                @keydown.enter.prevent="addTask"
+              />
+              <button class="picker-manual-go" :disabled="!manualTitle.trim() || pickerBusy || addingBusy" @click="addTask">
+                {{ addingBusy ? '...' : '加入' }}
+              </button>
+            </div>
             <button class="picker-cancel" @click="closePicker">取消</button>
           </div>
         </div>
@@ -498,23 +505,6 @@ onMounted(load)
 .sched-error { font-size: 12px; color: var(--danger); margin-bottom: 10px; }
 .sched-loading { font-size: 13px; color: var(--text-soft); padding: 12px 0; text-align: center; }
 
-.add-row { display: flex; gap: 7px; margin-bottom: 12px; }
-.add-input {
-  flex: 1; min-width: 0;
-  border: 1px solid var(--separator); border-radius: 10px;
-  padding: 8px 11px; font-size: 13px; background: var(--surface-2); outline: none;
-}
-.add-input:focus { border-color: var(--primary); background: #fff; }
-.add-slot {
-  border: 1px solid var(--separator); border-radius: 10px;
-  padding: 8px 6px; font-size: 13px; background: var(--surface-2); outline: none;
-}
-.add-go {
-  flex-shrink: 0; padding: 0 14px; border-radius: 10px;
-  background: var(--primary); color: #fff; font-size: 13px; font-weight: 600;
-}
-.add-go:disabled { opacity: 0.45; }
-
 .slot-block { margin-bottom: 12px; cursor: pointer; border-radius: 12px; transition: background 0.14s; }
 .slot-block:hover { background: rgba(0, 122, 255, 0.03); }
 .slot-block:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -525,14 +515,25 @@ onMounted(load)
 }
 .slot-icon { width: 14px; height: 14px; display: inline-flex; }
 .slot-icon :deep(svg) { width: 14px; height: 14px; }
-.slot-add { margin-left: auto; font-size: 16px; color: var(--primary); font-weight: 400; line-height: 1; }
 .slot-items {
   min-height: 38px;
   border: 1px solid var(--separator); border-radius: 12px;
   padding: 5px; display: flex; flex-direction: column; gap: 5px;
   background: var(--surface-2);
 }
-.slot-empty { font-size: 12px; color: var(--text-soft); padding: 9px 8px; text-align: center; }
+.slot-empty { font-size: 12px; color: var(--text-soft); padding: 7px 8px 2px; text-align: center; }
+.slot-add-row {
+  width: 100%; min-height: 30px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  border: 1px dashed var(--separator); border-radius: 9px;
+  background: transparent; color: var(--primary);
+  font-size: 12px; font-weight: 600;
+  transition: background 0.14s;
+}
+.slot-add-row svg { width: 13px; height: 13px; }
+.slot-add-row:hover { background: var(--primary-soft); }
+.slot-add-row:active { background: var(--primary-soft); opacity: 0.75; }
+.slot-add-row:disabled { opacity: 0.4; }
 .sched-item {
   display: flex; align-items: center; gap: 9px;
   padding: 8px 9px; border-radius: 9px; background: var(--surface);
@@ -647,7 +648,20 @@ onMounted(load)
 .picker-item-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-badge { flex-shrink: 0; font-size: 10px; color: var(--text-soft); }
 .picker-empty { font-size: 12px; color: var(--text-soft); padding: 8px 2px; }
-.picker-foot { padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); border-top: 0.5px solid var(--separator); }
+.picker-foot { padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); border-top: 0.5px solid var(--separator); display: flex; flex-direction: column; gap: 9px; }
+.picker-manual { display: flex; gap: 7px; }
+.picker-manual-input {
+  flex: 1; min-width: 0;
+  border: 1px solid var(--separator); border-radius: 10px;
+  padding: 9px 11px; font-size: 13px; background: var(--surface-2); outline: none;
+}
+.picker-manual-input:focus { border-color: var(--primary); background: #fff; }
+.picker-manual-go {
+  flex-shrink: 0; padding: 0 15px; border-radius: 10px;
+  background: var(--primary-soft); color: var(--primary);
+  font-size: 13px; font-weight: 600;
+}
+.picker-manual-go:disabled { opacity: 0.45; }
 .picker-cancel {
   width: 100%; min-height: 40px; border-radius: 11px;
   background: var(--surface-2); color: var(--text-soft);

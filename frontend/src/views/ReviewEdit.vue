@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import MarkdownIt from 'markdown-it'
@@ -29,6 +29,7 @@ const planError = ref('')
 const planApplied = ref('')
 const applyingPlan = ref(false)
 const checkedDrafts = computed(() => planDrafts.value.filter((d) => d.checked))
+const mergedNotice = ref('')
 
 const fields = [
   { key: 'summary', label: '总体总结', placeholder: '今天/这周整体感觉怎么样？' },
@@ -48,6 +49,39 @@ function switchDraftKind(d, kind) {
   }
 }
 
+// 打开复盘时，把这一天随手记的事并进「完成事项」。
+// 用固定的行前缀去重，同一条记录重复打开不会重复塞。
+function logLine(log) {
+  const time = new Date(log.logged_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return `- [即时记录 ${time}] ${log.title}`
+}
+
+async function mergeLogs(periodDate) {
+  mergedNotice.value = ''
+  if (!periodDate) return
+  try {
+    const { data } = await api.get('/logs', { params: { log_date: periodDate } })
+    if (!data.length) return
+    const current = String(form.value.achievements || '')
+    const additions = []
+    for (const log of data) {
+      const line = logLine(log)
+      if (current.includes(line) || additions.some((x) => x.includes(line))) continue
+      const block = log.description
+        ? `${line}\n  ${String(log.description).replace(/\n/g, '\n  ')}`
+        : line
+      additions.push(block)
+    }
+    if (!additions.length) return
+    form.value.achievements = [current.trim(), additions.join('\n')].filter(Boolean).join('\n')
+    mergedNotice.value = `已并入 ${additions.length} 条即时记录`
+  } catch {
+    // 记录读取失败不影响复盘本身
+  }
+}
+
+watch(() => form.value.period_date, (d) => { mergeLogs(d) })
+
 onMounted(async () => {
   const { data } = await api.get('/projects')
   projects.value = data
@@ -66,6 +100,7 @@ onMounted(async () => {
       sessionStorage.removeItem('ai_review_draft')
     }
   }
+  await mergeLogs(form.value.period_date)
 })
 
 async function save() {
@@ -203,6 +238,8 @@ async function remove() {
         </div>
       </div>
 
+      <div v-if="mergedNotice" class="merged-notice">{{ mergedNotice }} · 在「完成事项」里可继续改</div>
+
       <div class="field">
         <label>{{ fields.find(f => f.key === previewKey).label }}（支持 Markdown）</label>
         <textarea
@@ -313,6 +350,11 @@ async function remove() {
   width: max-content;
 }
 
+.merged-notice {
+  font-size: 12px; font-weight: 600; color: var(--success);
+  background: var(--success-soft); border-radius: 10px;
+  padding: 9px 12px; margin-bottom: 14px;
+}
 .preview-box {
   background: var(--surface-2);
   border-radius: var(--radius-sm);

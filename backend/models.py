@@ -154,6 +154,19 @@ class Schedule(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
 
+class InstantLog(Base):
+    """即时记录：随手记下今天做了什么，写复盘时并入完成事项"""
+    __tablename__ = "instant_logs"
+
+    id = uuid_column()
+    log_date = Column(Date, nullable=False, index=True)
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    logged_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now())
+    created_at = ts_column()
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
+
+
 class AiSetting(Base):
     """AI 配置：用户写的一段背景信息，单例，key 固定为 profile"""
     __tablename__ = "ai_settings"

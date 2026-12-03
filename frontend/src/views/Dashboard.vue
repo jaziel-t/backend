@@ -21,8 +21,10 @@ const quickActions = [
     icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
   { key: 'study', label: '新建学习', hint: '加个学习任务', to: '/study?new=task', color: 'orange',
     icon: '<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8"/>' },
-  { key: 'review', label: '写复盘', hint: '记录一下', to: '/reviews/new', color: 'green',
+  { key: 'log', label: '即时记录', hint: '随手记一件事', to: '/logs?new=1', color: 'purple',
     icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>' },
+  { key: 'review', label: '写复盘', hint: '记录一下', to: '/reviews/new', color: 'green',
+    icon: '<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>' },
 ]
 
 function runAction(action) {
@@ -283,6 +285,7 @@ async function onAiApplied() {
 .qm-icon.blue { background: var(--primary-soft); color: var(--primary); }
 .qm-icon.orange { background: var(--warning-soft); color: var(--warning); }
 .qm-icon.green { background: var(--success-soft); color: var(--success); }
+.qm-icon.purple { background: rgba(175, 82, 222, 0.13); color: #af52de; }
 
 .qm-text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px; }
 .qm-label { font-size: 14px; font-weight: 600; color: var(--text); }

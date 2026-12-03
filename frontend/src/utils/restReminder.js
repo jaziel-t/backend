@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 
 const STORAGE_KEY = 'today_rest_v1'
 export const REMIND_HOURS = [10, 11, 14, 15, 16, 17] // 跳过 12/13 午休，18 点下班不提醒
@@ -9,8 +9,13 @@ function localDateKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+// 一天分 7 段：首次提醒前，以及每次提醒之后。每段只能手动记一次休息。
+function currentCycle(now = new Date()) {
+  return REMIND_HOURS.reduce((n, h) => n + (now.getHours() >= h ? 1 : 0), 0)
+}
+
 function freshState(now) {
-  return { date: localDateKey(now), firedHours: [], count: 0 }
+  return { date: localDateKey(now), firedHours: [], count: 0, markedCycle: null }
 }
 
 function readState(now = new Date()) {
@@ -22,6 +27,7 @@ function readState(now = new Date()) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
       return s
     }
+    if (!('markedCycle' in parsed)) parsed.markedCycle = null
     return parsed
   } catch {
     const s = freshState(now)
@@ -34,9 +40,15 @@ function writeState(s) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)) } catch {}
 }
 
-const todayCount = ref(readState().count)
+const state = readState()
+const todayCount = ref(state.count)
+const markedCycle = ref(state.markedCycle)
+const cycle = ref(currentCycle())
 const nextReminderAt = ref(null)
 const permission = ref(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
+// 绿灯总数按提醒时间点算：10/11/14/15/16/17 共 6 个
+export const totalLights = REMIND_HOURS.length
+const canMark = computed(() => cycle.value !== markedCycle.value)
 let timer = null
 
 function computeNext(now, s = readState(now)) {
@@ -56,6 +68,8 @@ function computeNext(now, s = readState(now)) {
 function refreshView(now = new Date()) {
   const s = readState(now)
   todayCount.value = s.count
+  markedCycle.value = s.markedCycle ?? null
+  cycle.value = currentCycle(now)
   nextReminderAt.value = computeNext(now, s)
   if (typeof Notification !== 'undefined') permission.value = Notification.permission
 }
@@ -88,10 +102,13 @@ async function requestPermission() {
 }
 
 function markRest() {
+  if (!canMark.value) return false
   const s = readState()
   s.count += 1
+  s.markedCycle = currentCycle()
   writeState(s)
   refreshView()
+  return true
 }
 
 function start() {
@@ -107,6 +124,9 @@ function stop() {
 
 export const restReminder = {
   todayCount,
+  markedCycle,
+  cycle,
+  canMark,
   nextReminderAt,
   permission,
   start,
@@ -119,6 +139,6 @@ export const restReminder = {
 
 // 开发模式暴露调试入口，验证时不用等整点
 if (import.meta.env.DEV) {
-  window.__restReminderDebug = { checkAt: check, readState, computeNext }
+  window.__restReminderDebug = { checkAt: check, readState, computeNext, currentCycle, canMark, markRest }
 }
 if (import.meta.hot) import.meta.hot.dispose(() => stop())

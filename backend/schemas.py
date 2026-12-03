@@ -302,6 +302,32 @@ class ScheduleReorderRequest(BaseModel):
     items: List[ScheduleReorderItem]
 
 
+# ---------- 即时记录 ----------
+
+class InstantLogBase(BaseModel):
+    log_date: date
+    title: str
+    description: Optional[str] = None
+    logged_at: datetime
+
+
+class InstantLogCreate(InstantLogBase):
+    pass
+
+
+class InstantLogUpdate(BaseModel):
+    log_date: Optional[date] = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    logged_at: Optional[datetime] = None
+
+
+class InstantLogOut(ORMBase, InstantLogBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+
+
 # ---------- AI 配置 ----------
 
 class AiSettingOut(ORMBase):

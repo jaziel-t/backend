@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import engine, Base
 import models  # 确保模型注册到 Base
-from routers import projects, milestones, reviews, study, ai, schedule
+from routers import projects, milestones, reviews, study, ai, schedule, logs
 
 # 本地开发时自动建表。云端用 Supabase 时表已存在，这里不会重复创建
 Base.metadata.create_all(bind=engine)
@@ -24,6 +24,7 @@ app.include_router(milestones.router)
 app.include_router(reviews.router)
 app.include_router(study.router)
 app.include_router(schedule.router)
+app.include_router(logs.router)
 app.include_router(ai.router)
 
 
