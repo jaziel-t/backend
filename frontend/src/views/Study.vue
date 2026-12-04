@@ -470,11 +470,14 @@ onMounted(() => {
 .skill-desc { font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
 .bump-btn {
   margin-top: 13px; padding: 6px 13px; border-radius: 8px;
-  background: var(--primary-soft); color: var(--primary);
-  font-size: 13px; font-weight: 600; transition: opacity 0.15s;
+  background: var(--btn-bg); color: var(--primary);
+  border: 1px solid var(--border);
+  box-shadow: var(--btn-shadow);
+  font-size: 13px; font-weight: 600;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
-.bump-btn:hover { opacity: 0.8; }
-.bump-btn:active { opacity: 0.6; }
+.bump-btn:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
+.bump-btn:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
 
 /* 打卡 */
 .checkin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-bottom: 16px; }

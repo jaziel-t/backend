@@ -202,16 +202,18 @@ watch(dataVersion, () => onAiApplied())
   position: relative;
   z-index: 2;
   width: 42px; height: 42px; border-radius: 50%;
-  background: var(--primary); color: #fff;
+  background: var(--btn-primary-bg); color: #fff;
+  border: 1px solid rgba(24, 24, 27, 0.9);
   display: flex; align-items: center; justify-content: center;
-  box-shadow: var(--shadow-fab);
-  transition: transform 0.22s var(--ease), background 0.2s;
+  box-shadow: var(--btn-primary-shadow);
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), background var(--dur-2) ease;
   margin-left: auto;
 }
 .quick-write svg { width: 22px; height: 22px; transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
-.quick-write.open { background: #1c1c1e; transform: rotate(90deg); }
-.quick-write:active { transform: scale(0.9); }
-.quick-write.open:active { transform: rotate(90deg) scale(0.9); }
+.quick-write:hover { transform: translateY(-1px); box-shadow: var(--btn-primary-shadow-hover); }
+.quick-write.open { transform: rotate(90deg); box-shadow: var(--btn-primary-shadow-active); }
+.quick-write:active { transform: translateY(1px) scale(0.96); box-shadow: var(--btn-primary-shadow-active); }
+.quick-write.open:active { transform: rotate(90deg) scale(0.92); }
 
 .quick-menu {
   position: absolute;

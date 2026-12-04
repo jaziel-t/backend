@@ -87,18 +87,26 @@ function onMark() {
   font-size: 12px;
   font-weight: 600;
   margin-top: 9px;
-  transition: opacity 0.15s;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), background var(--dur-2) ease;
 }
 .rest-enable {
-  background: var(--surface-2);
+  background: var(--btn-bg);
   color: var(--primary);
-  border: 1px solid var(--separator);
+  border: 1px solid var(--border);
+  box-shadow: var(--btn-shadow);
 }
+.rest-enable:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
+.rest-enable:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
 .rest-enable.on { color: var(--success); }
-.rest-enable:disabled { opacity: 0.7; }
-.rest-mark { background: var(--primary); color: #fff; border: none; }
-.rest-mark:disabled { background: var(--surface-2); color: var(--text-soft); border: 1px solid var(--separator); opacity: 0.85; }
-.rest-enable:active, .rest-mark:active { opacity: 0.7; }
+.rest-enable:disabled { opacity: 0.7; transform: none; box-shadow: var(--shadow-xs); }
+.rest-mark {
+  background: var(--btn-primary-bg); color: #fff;
+  border: 1px solid rgba(24, 24, 27, 0.9);
+  box-shadow: var(--btn-primary-shadow);
+}
+.rest-mark:hover { transform: translateY(-1px); box-shadow: var(--btn-primary-shadow-hover); }
+.rest-mark:active { transform: translateY(1px); box-shadow: var(--btn-primary-shadow-active); }
+.rest-mark:disabled { background: var(--btn-bg); color: var(--text-soft); border: 1px solid var(--border); box-shadow: var(--shadow-xs); opacity: 0.85; transform: none; }
 .rest-note { font-size: 10px; color: var(--text-soft); line-height: 1.35; margin-top: 8px; }
 
 @media (max-width: 640px) {

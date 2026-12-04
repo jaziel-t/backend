@@ -529,13 +529,19 @@ onMounted(load)
 .sched-btn {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 6px 11px; border-radius: 9px;
-  background: var(--surface-2); color: var(--text);
+  background: var(--btn-bg); color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--btn-shadow);
   font-size: 12px; font-weight: 600;
-  transition: opacity 0.15s;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
 .sched-btn svg { width: 14px; height: 14px; }
-.sched-btn:disabled { opacity: 0.5; }
-.ai-btn { background: var(--primary-soft); color: var(--primary); }
+.sched-btn:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
+.sched-btn:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
+.sched-btn:disabled { opacity: 0.5; transform: none; box-shadow: var(--shadow-xs); }
+.ai-btn { background: var(--btn-primary-bg); color: #fff; border-color: rgba(24, 24, 27, 0.9); box-shadow: var(--btn-primary-shadow); }
+.ai-btn:hover { box-shadow: var(--btn-primary-shadow-hover); }
+.ai-btn:active { box-shadow: var(--btn-primary-shadow-active); }
 
 .sched-error { font-size: 12px; color: var(--danger); margin-bottom: 10px; }
 .sched-loading { font-size: 13px; color: var(--text-soft); padding: 12px 0; text-align: center; }
@@ -658,9 +664,13 @@ onMounted(load)
 .picker-sub { font-size: 12px; color: var(--text-soft); margin-top: 3px; }
 .picker-close {
   flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
-  background: var(--surface-2); color: var(--text-soft);
+  background: var(--btn-bg); color: var(--text-soft);
+  border: 1px solid var(--border); box-shadow: var(--btn-shadow);
   font-size: 20px; line-height: 1;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
+.picker-close:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
+.picker-close:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
 .picker-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 18px 12px; }
 .picker-loading { font-size: 13px; color: var(--text-soft); text-align: center; padding: 28px 0; }
 .picker-error { font-size: 12px; color: var(--danger); padding: 8px 0; }
@@ -697,15 +707,25 @@ onMounted(load)
 .picker-manual-input:focus { border-color: var(--primary); background: #fff; }
 .picker-manual-go {
   flex-shrink: 0; padding: 0 15px; border-radius: 10px;
-  background: var(--primary-soft); color: var(--primary);
+  background: var(--btn-primary-bg); color: #fff;
+  border: 1px solid rgba(24, 24, 27, 0.9);
+  box-shadow: var(--btn-primary-shadow);
   font-size: 13px; font-weight: 600;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
-.picker-manual-go:disabled { opacity: 0.45; }
+.picker-manual-go:hover { transform: translateY(-1px); box-shadow: var(--btn-primary-shadow-hover); }
+.picker-manual-go:active { transform: translateY(1px); box-shadow: var(--btn-primary-shadow-active); }
+.picker-manual-go:disabled { opacity: 0.45; transform: none; box-shadow: var(--shadow-xs); }
 .picker-cancel {
   width: 100%; min-height: 40px; border-radius: 11px;
-  background: var(--surface-2); color: var(--text-soft);
+  background: var(--btn-bg); color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--btn-shadow);
   font-size: 13px; font-weight: 600;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
+.picker-cancel:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
+.picker-cancel:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
 
 @media (max-width: 640px) {
   .schedule-widget { grid-column: span 2; padding: 15px; border-radius: 18px; }

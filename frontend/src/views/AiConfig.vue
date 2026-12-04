@@ -124,11 +124,15 @@ async function save() {
 .examples-row { display: flex; flex-wrap: wrap; gap: 7px; }
 .example-chip {
   font-size: 12px; color: var(--primary);
-  background: var(--primary-soft);
+  background: var(--btn-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--btn-shadow);
   padding: 6px 10px; border-radius: 8px;
   text-align: left; line-height: 1.4;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
-.example-chip:active { opacity: 0.6; }
+.example-chip:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
+.example-chip:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
 
 .config-error { font-size: 12px; color: var(--danger); margin-bottom: 10px; }
 .config-saved { font-size: 12px; color: var(--success); margin-bottom: 10px; }

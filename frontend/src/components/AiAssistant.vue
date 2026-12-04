@@ -280,11 +280,15 @@ function onKeydown(e) {
 .ai-input:focus { border-color: var(--primary); background: #fff; }
 .ai-send {
   flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px;
-  background: var(--primary); color: #fff;
+  background: var(--btn-primary-bg); color: #fff;
+  border: 1px solid rgba(24, 24, 27, 0.9);
   display: flex; align-items: center; justify-content: center;
-  transition: opacity 0.15s;
+  box-shadow: var(--btn-primary-shadow);
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
-.ai-send:disabled { opacity: 0.4; }
+.ai-send:hover { transform: translateY(-1px); box-shadow: var(--btn-primary-shadow-hover); }
+.ai-send:active { transform: translateY(1px); box-shadow: var(--btn-primary-shadow-active); }
+.ai-send:disabled { opacity: 0.4; transform: none; box-shadow: var(--shadow-xs); }
 .ai-send svg { width: 18px; height: 18px; }
 .ai-footnote { font-size: 10px; color: var(--text-soft); text-align: center; margin-top: 8px; }
 </style>
