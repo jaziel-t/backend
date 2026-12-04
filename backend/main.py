@@ -14,8 +14,8 @@ from push_scheduler import start_scheduler
 Base.metadata.create_all(bind=engine)
 
 
-def ensure_new_columns():
-    """给已存在的表补新增列：create_all 不会 ALTER 老表，缺列会让读写直接报错。"""
+def ensure_schema():
+    """给已存在的表补列、去掉废弃的唯一约束：create_all 不会 ALTER 老表。"""
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
     # PostgreSQL 下关联 ID 是原生 UUID，SQLite 下按 CHAR(36) 存
@@ -36,8 +36,12 @@ def ensure_new_columns():
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {coltype}"))
 
+        # 打卡从「一天一条」改成「一天可多条」，去掉老表上的日期唯一约束
+        if engine.dialect.name == "postgresql" and "checkins" in tables:
+            conn.execute(text("ALTER TABLE checkins DROP CONSTRAINT IF EXISTS checkins_checkin_date_key"))
 
-ensure_new_columns()
+
+ensure_schema()
 
 
 @asynccontextmanager

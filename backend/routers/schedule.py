@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Schedule, Project, StudyTask
+from models import Schedule, Project, StudyTask, Checkin
 from schemas import (
     ScheduleCreate, ScheduleUpdate, ScheduleOut, ScheduleCreatedOut,
     ScheduleToggleResponse, ScheduleReorderRequest,
@@ -103,33 +103,55 @@ def create_schedule(data: ScheduleCreate, db: Session = Depends(get_db)):
 
 @router.post("/{item_id}/toggle", response_model=ScheduleToggleResponse)
 def toggle_schedule(item_id: str, db: Session = Depends(get_db)):
-    """勾选/取消勾选排期，同时联动关联的项目或学习任务状态。"""
+    """勾选/取消勾选排期。
+
+    项目：联动改项目状态（原有逻辑）。
+    学习任务：只代表当天完成，打钩即生成一条关联该任务的当日打卡，
+    不改学习任务本身的状态；取消打钩则删掉这条打卡。
+    """
     item = db.query(Schedule).filter(Schedule.id == item_id).with_for_update().first()
     if not item:
         raise HTTPException(status_code=404, detail="排期不存在")
 
-    entity = None
-    if item.source_type == "project" and item.source_id:
-        entity = db.query(Project).filter(Project.id == item.source_id).with_for_update().first()
-    elif item.source_type == "study_task" and item.source_id:
-        entity = db.query(StudyTask).filter(StudyTask.id == item.source_id).with_for_update().first()
-
     linked_status = None
-    if item.status == "完成":
-        # 取消勾选：精确恢复勾选前的状态；老数据没有记录时按类型兜底
-        item.status = "待办"
-        if entity:
-            entity.status = item.linked_prev_status or (
-                "进行中" if item.source_type == "project" else "待学"
+
+    if item.source_type == "study_task" and item.source_id:
+        checkin = (
+            db.query(Checkin)
+            .filter(
+                Checkin.checkin_date == item.schedule_date,
+                Checkin.task_id == item.source_id,
             )
-            linked_status = entity.status
+            .with_for_update()
+            .first()
+        )
+        if item.status == "完成":
+            # 取消打钩：删掉这条打卡，学习任务状态始终不动
+            item.status = "待办"
+            if checkin:
+                db.delete(checkin)
+        else:
+            item.status = "完成"
+            if not checkin:
+                db.add(Checkin(checkin_date=item.schedule_date, task_id=item.source_id, duration=0))
         item.linked_prev_status = None
     else:
-        item.status = "完成"
-        if entity:
-            item.linked_prev_status = entity.status
-            entity.status = "完成"
-            linked_status = entity.status
+        entity = None
+        if item.source_type == "project" and item.source_id:
+            entity = db.query(Project).filter(Project.id == item.source_id).with_for_update().first()
+        if item.status == "完成":
+            # 取消勾选：精确恢复勾选前的状态；老数据没有记录时按类型兜底
+            item.status = "待办"
+            if entity:
+                entity.status = item.linked_prev_status or "进行中"
+                linked_status = entity.status
+            item.linked_prev_status = None
+        else:
+            item.status = "完成"
+            if entity:
+                item.linked_prev_status = entity.status
+                entity.status = "完成"
+                linked_status = entity.status
 
     db.commit()
     db.refresh(item)

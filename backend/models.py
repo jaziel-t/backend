@@ -130,7 +130,8 @@ class Checkin(Base):
     __tablename__ = "checkins"
 
     id = uuid_column()
-    checkin_date = Column(Date, nullable=False, unique=True)
+    # 一天可以有多条打卡：每个排期学习任务各记一条，所以不再对日期做唯一约束
+    checkin_date = Column(Date, nullable=False, index=True)
     duration = Column(Integer, nullable=False, default=0)
     content = Column(Text, nullable=True)
     mood = Column(String(10), nullable=True)

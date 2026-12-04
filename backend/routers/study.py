@@ -147,6 +147,17 @@ def delete_skill(item_id: str, db: Session = Depends(get_db)):
 
 # ---------- 打卡 ----------
 
+def _find_same_day_checkin(db, checkin_date, task_id=None, note_id=None, skill_id=None, exclude_id=None):
+    """同一天里找「关联组合相同」的打卡：手动打卡互不重复，带关联的按关联项去重。"""
+    query = db.query(Checkin).filter(Checkin.checkin_date == checkin_date)
+    for field, value in (("task_id", task_id), ("note_id", note_id), ("skill_id", skill_id)):
+        column = getattr(Checkin, field)
+        query = query.filter(column == value) if value else query.filter(column.is_(None))
+    if exclude_id:
+        query = query.filter(Checkin.id != exclude_id)
+    return query.first()
+
+
 @router.get("/checkins", response_model=list[CheckinOut])
 def list_checkins(
     limit: int = Query(60, description="最近多少天"),
@@ -162,9 +173,11 @@ def list_checkins(
 
 @router.post("/checkins", response_model=CheckinOut, status_code=201)
 def create_checkin(data: CheckinCreate, db: Session = Depends(get_db)):
-    existing = db.query(Checkin).filter(Checkin.checkin_date == data.checkin_date).first()
+    existing = _find_same_day_checkin(
+        db, data.checkin_date, data.task_id, data.note_id, data.skill_id
+    )
     if existing:
-        raise HTTPException(status_code=409, detail="这天已经打过卡了，请改用更新")
+        raise HTTPException(status_code=409, detail="这条关联今天已经打过卡了，请改用更新")
     checkin = Checkin(**data.model_dump())
     db.add(checkin)
     db.commit()
@@ -177,7 +190,14 @@ def update_checkin(item_id: str, data: CheckinUpdate, db: Session = Depends(get_
     checkin = db.query(Checkin).filter(Checkin.id == item_id).first()
     if not checkin:
         raise HTTPException(status_code=404, detail="打卡记录不存在")
-    for key, value in data.model_dump(exclude_unset=True).items():
+    payload = data.model_dump(exclude_unset=True)
+    checkin_date = payload.get("checkin_date", checkin.checkin_date)
+    task_id = payload.get("task_id", checkin.task_id)
+    note_id = payload.get("note_id", checkin.note_id)
+    skill_id = payload.get("skill_id", checkin.skill_id)
+    if _find_same_day_checkin(db, checkin_date, task_id, note_id, skill_id, exclude_id=item_id):
+        raise HTTPException(status_code=409, detail="这条关联当天已有打卡，不能改成重复记录")
+    for key, value in payload.items():
         setattr(checkin, key, value)
     db.commit()
     db.refresh(checkin)
@@ -222,8 +242,9 @@ def study_stats(db: Session = Depends(get_db)):
                 streak += 1
                 cursor -= timedelta(days=1)
 
-    last_7 = checkins[:7]
-    week_minutes = sum(c.duration for c in last_7)
+    # 一天可能有多条打卡，近 7 天要按日期范围算，不能只取前 7 条记录
+    week_start = date.today() - timedelta(days=6)
+    week_minutes = sum(c.duration for c in checkins if c.checkin_date >= week_start)
 
     return {
         "task_total": len(tasks),

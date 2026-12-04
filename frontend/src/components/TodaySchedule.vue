@@ -379,7 +379,7 @@ onMounted(load)
             :data-item-id="item.id"
             @click.stop
           >
-            <button class="check" :class="{ checked: item.status === '完成' }" @click.stop="toggleDone(item)" title="标记完成">
+            <button class="check" :class="{ checked: item.status === '完成' }" @click.stop="toggleDone(item)" :title="item.source_type === 'study_task' ? '今日已完成打卡（取消则撤销打卡）' : '标记完成'">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
             </button>
             <span class="item-title">{{ item.title }}</span>
