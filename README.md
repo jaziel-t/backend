@@ -8,6 +8,7 @@
 - **今日排期**：上午/下午/晚上三档，每个框内点「添加」从项目/学习任务里选，或直接输入临时任务；同一项目或学习任务排过后从候选里消失；勾选完成会联动把项目/学习任务也标成完成，取消勾选恢复原状态；支持拖拽换档排序，也能让 AI 一键排期
 - **本周目标**：卡片右上角点加号，从项目或学习任务里挑出本周重点，勾选完成，每周一自动换一组
 - **今日休息**：按 10/11/14/15/16/17 六个时间点提醒喝水、站立、远眺，每记一次亮一个绿灯，每个提醒时段只能记一次
+- **微信休息提醒**：到点通过 PushPlus 推一条到微信，不用盯着页面。在 AI 设定页底部开关，可发测试消息验证；后端常驻定时任务 + 前端打开页面时补偿，按小时去重不会重复推。需在 Railway 配 `PUSHPLUS_TOKEN`
 - **即时记录**：随手记当天做的事（标题、描述、时间默认当前），写复盘时自动并入当天复盘的「完成事项」，不会重复添加；搜索框可检索所有记录的标题（不搜描述），结果按日期最新在前，可直接编辑删除
 - **Notion 同步**：在记录页点「同步 Notion」，把当天日期笔记的小标题拉成即时记录，正文并存到描述里；按 Notion 块 ID 去重，重复点不会重复写入。走 Notion 官方 API，需在 Railway 配 `NOTION_TOKEN` 并把页面共享给集成
 - **AI 小宠物**：右下角常驻悬浮按钮，所有页面都能点开。对话窗第一条是今日简报（可刷新），基于 Kimi 大模型自动识别意图，能给建议、做学习路径推荐、卡点分析、写复盘草稿、生成排期。AI 只生成草稿，你勾选确认后才会写入数据库
@@ -86,6 +87,7 @@ Railway 免费版不用绑信用卡，GitHub 登录就能用，这是选它的�
    - Key: `DATABASE_URL`，Value: 第一步复制的 Supabase 连接串
    - Key: `MOONSHOT_API_KEY`，Value: 你的 Kimi 密钥（`sk-` 开头）。不填的话 AI 功能用不了，其他功能正常
    - Key: `NOTION_TOKEN`，Value: Notion 集成的 API 密钥（`ntn_` 开头）。不填的话 Notion 同步用不了，其他功能正常
+   - Key: `PUSHPLUS_TOKEN`，Value: PushPlus 的 token（32 位字符）。不填的话微信提醒用不了，其他功能正常。获取方法见下方常见问题
 7. 等它自动构建部署完。**域名不会自动给你，要手动生成**：点进这个服务 → Settings → Networking → Generate Domain，点完会出现一条 `https://xxx.up.railway.app` 的地址，这就是后端地址，记下来
 8. 生成域名后，浏览器打开 `你的域名/docs` 验证一下，能看到接口文档页面就说明后端跑起来了
 
@@ -133,6 +135,11 @@ MOONSHOT_API_KEY=你的Kimi密钥
 
 目前用的是 `kimi-k2.6`，并关掉了思考过程。这是实测后的选择：更高级的 K3 高速版经常返回"引擎过载"，k2.6 稳定很多，关掉思考后一般 2 秒左右就回，花费也更省。想换模型的话改 `backend/ai_client.py` 里的 `MODEL` 一行就行。另外首页的每日简报当天会缓存，想立刻重新生成点简报右边的刷新按钮。
 
+**微信休息提醒怎么配？**
+去 pushplus.plus 用微信扫码登录，首页就能看到你的 token（32 位），复制下来填到 Railway 的 `PUSHPLUS_TOKEN` 环境变量，重启服务后在 AI 设定页底部打开开关，点「发条测试消息」确认微信收到就行。免费版每天 200 条额度，六个提醒点远远用不完。token 只存在后端环境变量里，不会下发到页面。
+
+提醒时间点是 10/11/14/15/16/17 整点，跟页面上的绿灯一一对应。后端常驻定时任务每分钟检查一次，整点后 5 分钟内推；如果服务器正好休眠错过，你打开页面时会自动补推一次。每个时段每天只推一条，重复打开页面不会收到多条。想关掉就在 AI 设定页把开关拨回去。
+
 ## 目录说明
 
 ```
@@ -140,16 +147,19 @@ D:/LEX/project/
 ├── backend/
 │   ├── main.py            # 应用入口
 │   ├── database.py        # 数据库连接（本地 SQLite / 云端 PostgreSQL 自动切换）
-│   ├── models.py          # 十二张表的数据结构（项目 3 + 学习 4 + 排期/AI设定/即时记录/本周目标/Notion同步 5）
+│   ├── models.py          # 十三张表的数据结构（项目 3 + 学习 4 + 排期/AI设定/即时记录/本周目标/Notion同步/推送记录 6）
 │   ├── schemas.py         # 接口输入输出的数据结构
 │   ├── migration_v2.sql   # 排期 + AI 设定的 Supabase 建表 SQL
 │   ├── migration_v3.sql   # 即时记录的 Supabase 建表 SQL
 │   ├── migration_v4.sql   # 本周目标的 Supabase 建表 SQL
 │   ├── migration_v5.sql   # Notion 同步状态的 Supabase 建表 SQL
 │   ├── migration_v6.sql   # schedules 补来源字段的 Supabase SQL
-│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / 排期 / 即时记录 / 本周目标 / Notion同步 / AI）
+│   ├── migration_v7.sql   # 微信推送记录的 Supabase 建表 SQL
+│   ├── routers/           # 接口按模块分组（项目 / 节点 / 复盘 / 学习 / 排期 / 即时记录 / 本周目标 / Notion同步 / AI / 推送）
 │   ├── ai_client.py       # Kimi 调用封装
 │   ├── ai_context.py      # 上下文组装和提示词
+│   ├── push_client.py     # PushPlus 推送封装和配置
+│   ├── push_scheduler.py  # 常驻休息提醒定时任务
 │   ├── requirements.txt
 │   ├── railway.toml       # Railway 部署配置
 │   └── .env.example

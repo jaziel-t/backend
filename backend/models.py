@@ -202,3 +202,15 @@ class AiSetting(Base):
     key = Column(String(50), primary_key=True)
     content = Column(Text, nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
+
+
+class PushLog(Base):
+    """微信推送记录：按当天小时去重，避免定时任务重复推送"""
+    __tablename__ = "push_logs"
+
+    id = uuid_column()
+    push_key = Column(String(80), nullable=False, unique=True, index=True)
+    kind = Column(String(20), nullable=False, default="rest", server_default=text("'rest'"))
+    status = Column(String(20), nullable=False, default="ok", server_default=text("'ok'"))
+    error = Column(Text, nullable=True)
+    pushed_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now())

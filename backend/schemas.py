@@ -393,3 +393,23 @@ class AiSettingOut(ORMBase):
 
 class AiSettingUpdate(BaseModel):
     content: str
+
+
+# ---------- 微信推送（PushPlus） ----------
+
+class PushConfigOut(BaseModel):
+    configured: bool            # 后端是否配置了 PUSHPLUS_TOKEN
+    enabled: bool               # 是否开启休息提醒
+    hours: List[int]            # 提醒时间点（24 小时制）
+    sent_today: List[int]       # 今天已推送的小时
+
+
+class PushConfigUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    hours: Optional[List[int]] = None
+
+
+class PushResult(BaseModel):
+    ok: bool
+    message: str
+    sent: int = 0               # 本次实际推送条数

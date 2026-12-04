@@ -16,6 +16,11 @@ const examples = [
   '我最近在研究 RAG 和本地大模型部署',
 ]
 
+// ---- 微信推送设置 ----
+const pushConfig = ref({ configured: false, enabled: false, hours: [], sent_today: [] })
+const pushBusy = ref(false)
+const pushMsg = ref('')
+
 onMounted(async () => {
   try {
     const { data } = await api.get('/ai/config')
@@ -25,7 +30,46 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  loadPushConfig()
 })
+
+async function loadPushConfig() {
+  try {
+    const { data } = await api.get('/push/config')
+    pushConfig.value = data
+  } catch (e) {
+    // 推送配置加载失败不阻塞 AI 设定
+  }
+}
+
+async function togglePush() {
+  if (pushBusy.value || !pushConfig.value.configured) return
+  pushBusy.value = true
+  pushMsg.value = ''
+  try {
+    const { data } = await api.put('/push/config', { enabled: !pushConfig.value.enabled })
+    pushConfig.value = data
+    pushMsg.value = data.enabled ? '已开启，到点会推到微信' : '已关闭休息提醒'
+  } catch (e) {
+    pushMsg.value = '保存失败，稍后再试'
+  } finally {
+    pushBusy.value = false
+  }
+}
+
+async function sendTestPush() {
+  if (pushBusy.value) return
+  pushBusy.value = true
+  pushMsg.value = ''
+  try {
+    const { data } = await api.post('/push/test')
+    pushMsg.value = data.message
+  } catch (e) {
+    pushMsg.value = '测试发送失败，稍后再试'
+  } finally {
+    pushBusy.value = false
+  }
+}
 
 function addExample(text) {
   content.value = content.value ? `${content.value.trim()}\n${text}` : text
@@ -91,6 +135,43 @@ async function save() {
       </template>
     </div>
 
+    <div class="card push-card">
+      <div class="push-head">
+        <span class="push-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </span>
+        <div class="push-head-text">
+          <div class="push-title">微信休息提醒</div>
+          <div class="push-sub">到点推一条到微信，不用盯着页面</div>
+        </div>
+        <button
+          class="switch"
+          :class="{ on: pushConfig.enabled }"
+          :disabled="!pushConfig.configured || pushBusy"
+          role="switch"
+          :aria-checked="pushConfig.enabled"
+          @click="togglePush"
+        ><span class="switch-knob"></span></button>
+      </div>
+
+      <div class="push-times">
+        <span class="push-times-label">提醒时间</span>
+        <span v-for="h in pushConfig.hours" :key="h" class="time-chip"
+          :class="{ sent: pushConfig.sent_today.includes(h) }">{{ String(h).padStart(2, '0') }}:00</span>
+      </div>
+
+      <div v-if="!pushConfig.configured" class="push-warn">
+        后端还没配置 PushPlus token，配置后才能开启。配置方法见 README。
+      </div>
+
+      <div class="push-footer">
+        <button class="btn btn-sm" :disabled="pushBusy || !pushConfig.configured" @click="sendTestPush">
+          {{ pushBusy ? '发送中...' : '发条测试消息' }}
+        </button>
+        <span v-if="pushMsg" class="push-msg">{{ pushMsg }}</span>
+      </div>
+    </div>
+
     <div class="tip-card">
       <div class="tip-title">这会影响哪些地方</div>
       <div class="tip-item"><span class="tip-dot"></span>首页 AI 简报</div>
@@ -143,4 +224,58 @@ async function save() {
 .tip-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-soft); margin-bottom: 6px; }
 .tip-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
 .tip-foot { font-size: 11px; color: var(--text-soft); margin: 10px 0 0; line-height: 1.5; }
+
+/* 微信推送设置 */
+.push-card { margin-top: 14px; }
+.push-head { display: flex; align-items: center; gap: 11px; }
+.push-icon {
+  flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px;
+  background: var(--primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.push-icon svg { width: 17px; height: 17px; }
+.push-head-text { flex: 1; min-width: 0; }
+.push-title { font-size: 14px; font-weight: 600; }
+.push-sub { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+
+.switch {
+  flex-shrink: 0; width: 44px; height: 26px; border-radius: var(--radius-pill);
+  background: var(--surface-2); border: 1px solid var(--border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  padding: 2px; display: flex; align-items: center;
+  transition: background var(--dur-2) var(--ease);
+}
+.switch.on { background: var(--primary); border-color: var(--primary); }
+.switch:disabled { opacity: 0.5; cursor: not-allowed; }
+.switch-knob {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur-2) var(--ease);
+}
+.switch.on .switch-knob { transform: translateX(18px); }
+.switch:active .switch-knob { width: 23px; }
+
+.push-times {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  margin-top: 15px; padding-top: 14px;
+  border-top: 0.5px solid var(--separator);
+}
+.push-times-label { font-size: 12px; color: var(--text-soft); margin-right: 3px; }
+.time-chip {
+  font-size: 12px; font-weight: 500; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border);
+  padding: 4px 9px; border-radius: var(--radius-xs);
+}
+.time-chip.sent { color: #fff; background: var(--success); border-color: var(--success); }
+
+.push-warn {
+  font-size: 12px; color: var(--warning); line-height: 1.5;
+  background: var(--warning-soft); padding: 9px 11px;
+  border-radius: var(--radius-xs); margin-top: 13px;
+}
+
+.push-footer {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 13px;
+}
+.push-msg { font-size: 12px; color: var(--text-soft); }
 </style>
