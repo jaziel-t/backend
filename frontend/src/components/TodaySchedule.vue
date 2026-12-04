@@ -432,8 +432,9 @@ onMounted(load)
 
     <!-- 手动排期：从项目/学习任务里挑 -->
     <Teleport to="body">
-      <div v-if="pickerSlot" class="picker-mask" @click.self="closePicker">
-        <div class="picker-sheet" role="dialog" aria-modal="true" :aria-label="`加入${pickerSlotLabel}`">
+      <transition name="modal">
+        <div v-if="pickerSlot" class="picker-mask" @click.self="closePicker">
+        <div class="picker-sheet dialog" role="dialog" aria-modal="true" :aria-label="`加入${pickerSlotLabel}`">
           <div class="picker-head">
             <div>
               <div class="picker-title">加入{{ pickerSlotLabel }}</div>
@@ -493,7 +494,8 @@ onMounted(load)
             <button class="picker-cancel" @click="closePicker">取消</button>
           </div>
         </div>
-      </div>
+        </div>
+      </transition>
     </Teleport>
   </div>
 </template>
@@ -579,10 +581,12 @@ onMounted(load)
   flex-shrink: 0; width: 19px; height: 19px; border-radius: 6px;
   border: 1.5px solid #c7c7cc; color: #fff;
   display: flex; align-items: center; justify-content: center;
+  transition: background var(--dur-1) ease, border-color var(--dur-1) ease, transform var(--dur-1) var(--ease);
 }
 .check.checked { background: var(--success); border-color: var(--success); }
+.check:active { transform: scale(0.86); }
 .check svg { width: 12px; height: 12px; opacity: 0; }
-.check.checked svg { opacity: 1; }
+.check.checked svg { opacity: 1; animation: check-pop var(--dur-3) var(--ease-out); }
 .item-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-tag { flex-shrink: 0; font-size: 10px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 1px 6px; border-radius: 8px; }
 .item-del, .drag-handle {
@@ -619,9 +623,10 @@ onMounted(load)
 .drag-ghost {
   position: fixed; z-index: 9999; pointer-events: none;
   background: var(--primary); color: #fff;
-  font-size: 12px; font-weight: 500;
-  padding: 6px 10px; border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  font-size: 12px; font-weight: 600;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(-2deg) scale(1.03);
   max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 

@@ -1,7 +1,42 @@
 <script setup>
+import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import AiPet from './components/AiPet.vue'
 const route = useRoute()
+
+// 顶部导航的滑动指示块：跟随当前路由，尺寸按激活项实测，切页时平滑滑过去
+const navRef = ref(null)
+const indicator = ref({ left: 0, width: 0, ready: false })
+const navLinks = [
+  { to: '/', label: '概览', match: (p) => p === '/' },
+  { to: '/projects', label: '项目', match: (p) => p.startsWith('/projects') },
+  { to: '/study', label: '学习', match: (p) => p.startsWith('/study') },
+  { to: '/logs', label: '记录', match: (p) => p.startsWith('/logs') },
+  { to: '/reviews', label: '复盘', match: (p) => p.startsWith('/reviews') },
+]
+const activeIndex = computed(() => navLinks.findIndex((l) => l.match(route.path)))
+
+async function syncIndicator(animate = true) {
+  await nextTick()
+  const nav = navRef.value
+  if (!nav) return
+  const activeEl = nav.querySelectorAll('.nav-link')[activeIndex.value]
+  if (!activeEl) return
+  const prevReady = indicator.value.ready
+  indicator.value = {
+    left: activeEl.offsetLeft,
+    width: activeEl.offsetWidth,
+    ready: animate ? prevReady : false,
+  }
+  if (!prevReady) requestAnimationFrame(() => { indicator.value.ready = true })
+}
+
+watch(() => route.path, () => syncIndicator())
+onMounted(() => {
+  syncIndicator(false)
+  window.addEventListener('resize', syncIndicator)
+})
+onUnmounted(() => window.removeEventListener('resize', syncIndicator))
 </script>
 
 <template>
@@ -11,16 +46,20 @@ const route = useRoute()
         <span class="brand-mark">进</span>
         <span class="brand-name">我的进度</span>
       </router-link>
-      <nav class="segmented nav">
-        <router-link to="/" :class="{ active: route.path === '/' }">概览</router-link>
-        <router-link to="/projects" :class="{ active: route.path.startsWith('/projects') }">项目</router-link>
-        <router-link to="/study" :class="{ active: route.path.startsWith('/study') }">学习</router-link>
-        <router-link to="/logs" :class="{ active: route.path.startsWith('/logs') }">记录</router-link>
-        <router-link to="/reviews" :class="{ active: route.path.startsWith('/reviews') }">复盘</router-link>
+      <nav ref="navRef" class="segmented nav">
+        <span
+          class="nav-indicator"
+          :style="{ transform: `translateX(${indicator.left}px)`, width: indicator.width + 'px', opacity: indicator.ready ? 1 : 0 }"
+        ></span>
+        <router-link v-for="l in navLinks" :key="l.to" :to="l.to" class="nav-link" :class="{ active: l.match(route.path) }">{{ l.label }}</router-link>
       </nav>
     </header>
     <main>
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <transition name="page" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </router-view>
     </main>
     <AiPet />
   </div>
@@ -78,26 +117,40 @@ const route = useRoute()
 
 .nav {
   flex-shrink: 0;
+  position: relative;
 }
 
-.nav a {
+.nav-indicator {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  pointer-events: none;
+  transition: transform var(--dur-2) var(--ease), width var(--dur-2) var(--ease), opacity var(--dur-2) ease;
+}
+
+.nav a.nav-link {
+  position: relative;
+  z-index: 1;
   padding: 7px 16px;
   border-radius: 7px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text);
+  color: var(--text-soft);
   white-space: nowrap;
-  transition: background 0.18s, box-shadow 0.18s;
+  transition: color var(--dur-2) ease;
 }
 
-.nav a:active {
+.nav a.nav-link:active {
   opacity: 0.6;
 }
 
-.nav a.active {
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+.nav a.nav-link.active {
   color: var(--text);
+  font-weight: 600;
 }
 
 @media (max-width: 560px) {
@@ -108,7 +161,7 @@ const route = useRoute()
   .brand-name {
     display: none;
   }
-  .nav a {
+  .nav a.nav-link {
     padding: 7px 13px;
   }
 }

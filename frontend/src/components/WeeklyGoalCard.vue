@@ -138,8 +138,9 @@ onMounted(load)
     </div>
 
     <Teleport to="body">
-      <div v-if="pickerOpen" class="picker-mask" @click.self="closePicker">
-        <div class="picker-sheet" role="dialog" aria-modal="true" aria-label="添加本周目标">
+      <transition name="modal">
+        <div v-if="pickerOpen" class="picker-mask" @click.self="closePicker">
+        <div class="picker-sheet dialog" role="dialog" aria-modal="true" aria-label="添加本周目标">
           <div class="picker-head">
             <div>
               <div class="picker-title">添加本周目标</div>
@@ -183,7 +184,8 @@ onMounted(load)
             <button class="picker-cancel" :disabled="pickerBusy" @click="closePicker">完成</button>
           </div>
         </div>
-      </div>
+        </div>
+      </transition>
     </Teleport>
   </div>
 </template>
@@ -216,10 +218,12 @@ onMounted(load)
   flex-shrink: 0; width: 17px; height: 17px; border-radius: 5px;
   border: 1.5px solid #c7c7cc; color: #fff;
   display: flex; align-items: center; justify-content: center;
+  transition: background var(--dur-1) ease, border-color var(--dur-1) ease, transform var(--dur-1) var(--ease);
 }
 .goal-check.checked { background: var(--success); border-color: var(--success); }
+.goal-check:active { transform: scale(0.86); }
 .goal-check svg { width: 11px; height: 11px; opacity: 0; }
-.goal-check.checked svg { opacity: 1; }
+.goal-check.checked svg { opacity: 1; animation: check-pop var(--dur-3) var(--ease-out); }
 .goal-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .goal-item.done .goal-title { text-decoration: line-through; color: var(--text-soft); }
 .goal-badge { flex-shrink: 0; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; }

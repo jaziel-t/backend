@@ -126,16 +126,16 @@ watch(dataVersion, () => onAiApplied())
 
     <template v-else>
       <div class="dash-layout">
-        <div class="dash-col col-left">
+        <div class="dash-col col-left rise-in" style="animation-delay: 0.04s">
           <TodayRest />
           <WeeklyGoalCard />
         </div>
 
-        <div class="dash-col col-center">
+        <div class="dash-col col-center rise-in" style="animation-delay: 0.1s">
           <TodaySchedule @changed="onAiApplied" />
         </div>
 
-        <div class="dash-col col-right">
+        <div class="dash-col col-right rise-in" style="animation-delay: 0.16s">
           <!-- 打卡主组件 -->
           <router-link to="/study" class="widget widget-hero">
             <div class="w-hero-left">
