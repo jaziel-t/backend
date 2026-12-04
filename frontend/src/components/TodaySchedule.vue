@@ -558,23 +558,23 @@ onMounted(load)
 .slot-icon :deep(svg) { width: 14px; height: 14px; }
 .slot-items {
   min-height: 38px;
-  padding: 3px 0; display: flex; flex-direction: column; gap: 6px;
-  background: transparent;
+  border: 1px solid var(--separator); border-radius: 12px;
+  padding: 5px; display: flex; flex-direction: column; gap: 5px;
+  background: var(--surface-2);
 }
-.slot-empty { font-size: 12px; color: var(--text-faint); padding: 5px 8px; text-align: center; }
+.slot-empty { font-size: 12px; color: var(--text-soft); padding: 7px 8px 2px; text-align: center; }
 .slot-add-row {
-  width: 100%; min-height: 32px;
+  width: 100%; min-height: 30px;
   display: flex; align-items: center; justify-content: center; gap: 5px;
-  border: 1px solid var(--border); border-radius: 9px;
-  background: var(--btn-bg); color: var(--primary);
-  box-shadow: var(--btn-shadow);
+  border: 1px dashed var(--separator); border-radius: 9px;
+  background: transparent; color: var(--primary);
   font-size: 12px; font-weight: 600;
-  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+  transition: background 0.14s;
 }
 .slot-add-row svg { width: 13px; height: 13px; }
-.slot-add-row:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
-.slot-add-row:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
-.slot-add-row:disabled { opacity: 0.4; transform: none; box-shadow: var(--shadow-xs); }
+.slot-add-row:hover { background: var(--primary-soft); }
+.slot-add-row:active { background: var(--primary-soft); opacity: 0.75; }
+.slot-add-row:disabled { opacity: 0.4; }
 .sched-item {
   display: flex; align-items: center; gap: 9px;
   padding: 8px 9px; border-radius: 9px; background: var(--surface);
