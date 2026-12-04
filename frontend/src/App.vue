@@ -215,4 +215,12 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
     height: 30px;
   }
 }
+
+/* PWA 主屏模式：页面延伸到状态栏下，顶栏高度要算上安全区，
+   否则 padding-top 会把导航内容挤没。颜色覆盖见全局 style.css。 */
+@media (display-mode: standalone) {
+  .topbar {
+    height: calc(var(--nav-h) + env(safe-area-inset-top));
+  }
+}
 </style>

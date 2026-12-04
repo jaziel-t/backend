@@ -576,3 +576,32 @@ select {
     scroll-behavior: auto !important;
   }
 }
+
+/* PWA 主屏模式：状态栏 black-translucent，页面延伸到状态栏下。
+   iOS 状态栏图标固定白色，所以浅色主题下把顶栏整体翻深色，图标才看得清。
+   深色主题本来就是深色顶栏，无需处理。 */
+@media (display-mode: standalone) {
+  html:not([data-theme='dark']) .topbar {
+    background: rgba(24, 24, 27, 0.94);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+  html:not([data-theme='dark']) .brand-mark {
+    background: #3f3f46;
+  }
+  html:not([data-theme='dark']) .brand-name,
+  html:not([data-theme='dark']) .nav a.nav-link {
+    color: #a1a1aa;
+  }
+  html:not([data-theme='dark']) .nav a.nav-link.active {
+    color: #ffffff;
+  }
+  html:not([data-theme='dark']) .nav-indicator {
+    background: #3f3f46;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  html:not([data-theme='dark']) .theme-toggle {
+    background: #27272a;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #a1a1aa;
+  }
+}
