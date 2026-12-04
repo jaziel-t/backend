@@ -134,6 +134,10 @@ class Checkin(Base):
     duration = Column(Integer, nullable=False, default=0)
     content = Column(Text, nullable=True)
     mood = Column(String(10), nullable=True)
+    # 每类最多关联一条：学习任务 / 笔记 / 技能
+    task_id = Column(UUIDType(), nullable=True)
+    note_id = Column(UUIDType(), nullable=True)
+    skill_id = Column(UUIDType(), nullable=True)
     created_at = ts_column()
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 

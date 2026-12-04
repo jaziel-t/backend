@@ -31,7 +31,7 @@ const loading = ref(true)
 const taskForm = ref({ title: '', category: '', description: '', status: '待学', progress: 0, due_date: '' })
 const noteForm = ref({ title: '', source: '', category: '', content: '', tags: '' })
 const skillForm = ref({ name: '', category: '', level: 1, target_level: 5, progress: 0, description: '' })
-const checkinForm = ref({ checkin_date: todayStr(), duration: 30, content: '', mood: '' })
+const checkinForm = ref({ checkin_date: todayStr(), duration: 30, content: '', mood: '', task_id: '', note_id: '', skill_id: '' })
 
 const showTaskForm = ref(false)
 const showNoteForm = ref(false)
@@ -85,7 +85,9 @@ function openSkill(s) {
   showSkillForm.value = true
 }
 function openCheckin(c) {
-  checkinForm.value = c ? { ...c } : { checkin_date: todayStr(), duration: 30, content: '', mood: '' }
+  checkinForm.value = c
+    ? { ...c, task_id: c.task_id || '', note_id: c.note_id || '', skill_id: c.skill_id || '' }
+    : { checkin_date: todayStr(), duration: 30, content: '', mood: '', task_id: '', note_id: '', skill_id: '' }
   editingCheckin.value = c?.id || null
   showCheckinForm.value = true
 }
@@ -111,7 +113,13 @@ async function saveSkill() {
   await loadAll()
 }
 async function saveCheckin() {
-  const payload = { ...checkinForm.value, duration: Number(checkinForm.value.duration) }
+  const payload = {
+    ...checkinForm.value,
+    duration: Number(checkinForm.value.duration),
+    task_id: checkinForm.value.task_id || null,
+    note_id: checkinForm.value.note_id || null,
+    skill_id: checkinForm.value.skill_id || null,
+  }
   if (editingCheckin.value) await api.put(`/study/checkins/${editingCheckin.value}`, payload)
   else await api.post('/study/checkins', payload)
   showCheckinForm.value = false
@@ -141,6 +149,23 @@ function fmtDate(d) {
 }
 
 const avgProgress = computed(() => stats.value.skill_avg_progress || 0)
+
+// 打卡 → 关联项名称：打卡卡片上显示「关联：任务 A / 笔记 B / 技能 C」
+function linkedNames(c) {
+  const names = []
+  const task = tasks.value.find((t) => t.id === c.task_id)
+  const note = notes.value.find((n) => n.id === c.note_id)
+  const skill = skills.value.find((s) => s.id === c.skill_id)
+  if (task) names.push({ type: '任务', label: task.title })
+  if (note) names.push({ type: '笔记', label: note.title })
+  if (skill) names.push({ type: '技能', label: skill.name })
+  return names
+}
+
+function linkedCheckins(kind, id) {
+  const key = `${kind}_id`
+  return checkins.value.filter((c) => c[key] === id)
+}
 
 onMounted(() => {
   loadAll()
@@ -228,6 +253,10 @@ onMounted(() => {
                 <div class="progress-bar"><div class="progress-fill" :style="{ width: t.progress + '%' }"></div></div>
                 <span class="progress-text">{{ t.progress }}%</span>
               </div>
+              <div v-if="linkedCheckins('task', t.id).length" class="ci-refs">
+                <span class="ci-refs-label">打卡 {{ linkedCheckins('task', t.id).length }} 次</span>
+                <span v-for="c in linkedCheckins('task', t.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
+              </div>
             </div>
             <div class="row-actions">
               <button class="btn btn-sm" @click="openTask(t)">编辑</button>
@@ -287,6 +316,10 @@ onMounted(() => {
             <span v-for="tag in n.tags.split(/[,，]/).map(t => t.trim()).filter(Boolean)" :key="tag" class="tag tag-gray">{{ tag }}</span>
           </div>
           <div v-if="n.content" class="md-body note-content" v-html="md.render(n.content || '')"></div>
+          <div v-if="linkedCheckins('note', n.id).length" class="ci-refs">
+            <span class="ci-refs-label">打卡 {{ linkedCheckins('note', n.id).length }} 次</span>
+            <span v-for="c in linkedCheckins('note', n.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
+          </div>
           <div class="note-date muted">{{ fmtDate(n.created_at) }}</div>
         </div>
       </template>
@@ -344,6 +377,10 @@ onMounted(() => {
             <span class="progress-text">{{ s.progress }}%</span>
           </div>
           <div class="skill-desc muted" v-if="s.description">{{ s.description }}</div>
+          <div v-if="linkedCheckins('skill', s.id).length" class="ci-refs">
+            <span class="ci-refs-label">打卡 {{ linkedCheckins('skill', s.id).length }} 次</span>
+            <span v-for="c in linkedCheckins('skill', s.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
+          </div>
           <button class="bump-btn" @click="bumpSkill(s)">+ 10% 进度</button>
         </div>
       </template>
@@ -380,6 +417,29 @@ onMounted(() => {
               <select v-model="checkinForm.mood"><option value="">不填</option><option>好</option><option>一般</option><option>差</option></select>
             </div>
           </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>关联学习任务</label>
+              <select v-model="checkinForm.task_id">
+                <option value="">不关联</option>
+                <option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.title }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>关联笔记</label>
+              <select v-model="checkinForm.note_id">
+                <option value="">不关联</option>
+                <option v-for="n in notes" :key="n.id" :value="n.id">{{ n.title }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>关联技能</label>
+              <select v-model="checkinForm.skill_id">
+                <option value="">不关联</option>
+                <option v-for="s in skills" :key="s.id" :value="s.id">{{ s.name }}</option>
+              </select>
+            </div>
+          </div>
           <div class="field">
             <label>学了什么</label>
             <textarea v-model="checkinForm.content" rows="3" placeholder="今天学了..."></textarea>
@@ -400,6 +460,9 @@ onMounted(() => {
               <button class="btn btn-sm" @click="openCheckin(c)">编辑</button>
               <button class="btn btn-sm btn-danger" @click="remove('checkins', c.id)">删</button>
             </div>
+          </div>
+          <div v-if="linkedNames(c).length" class="ci-links">
+            <span v-for="item in linkedNames(c)" :key="item.type" class="tag tag-gray">{{ item.type }} · {{ item.label }}</span>
           </div>
           <div v-if="c.content" class="ci-content md-body" v-html="md.render(c.content || '')"></div>
           <span v-if="c.mood" class="tag" :class="c.mood === '好' ? 'tag-green' : c.mood === '一般' ? 'tag-orange' : 'tag-red'">{{ c.mood }}</span>
@@ -494,6 +557,13 @@ onMounted(() => {
 .ci-dur { font-size: 13px; color: var(--primary); font-weight: 600; margin-top: 3px; }
 .ci-content { margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--separator); }
 .checkin-card .tag { margin-top: 10px; }
+.ci-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ci-links .tag { margin-top: 0; }
+
+/* 任务/笔记/技能卡片上反向显示被哪些打卡关联 */
+.ci-refs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 11px; padding-top: 10px; border-top: 0.5px solid var(--separator); }
+.ci-refs-label { font-size: 12px; color: var(--text-soft); font-weight: 600; margin-right: 2px; }
+.ci-refs .tag { margin-top: 0; font-size: 11px; }
 
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }

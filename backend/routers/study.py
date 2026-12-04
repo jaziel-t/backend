@@ -57,6 +57,8 @@ def delete_task(item_id: str, db: Session = Depends(get_db)):
     task = db.query(StudyTask).filter(StudyTask.id == item_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="学习任务不存在")
+    # 断开打卡里的关联，避免留下指向已删除记录的悬空 ID
+    db.query(Checkin).filter(Checkin.task_id == item_id).update({Checkin.task_id: None}, synchronize_session=False)
     db.delete(task)
     db.commit()
 
@@ -100,6 +102,7 @@ def delete_note(item_id: str, db: Session = Depends(get_db)):
     note = db.query(StudyNote).filter(StudyNote.id == item_id).first()
     if not note:
         raise HTTPException(status_code=404, detail="笔记不存在")
+    db.query(Checkin).filter(Checkin.note_id == item_id).update({Checkin.note_id: None}, synchronize_session=False)
     db.delete(note)
     db.commit()
 
@@ -137,6 +140,7 @@ def delete_skill(item_id: str, db: Session = Depends(get_db)):
     skill = db.query(Skill).filter(Skill.id == item_id).first()
     if not skill:
         raise HTTPException(status_code=404, detail="技能不存在")
+    db.query(Checkin).filter(Checkin.skill_id == item_id).update({Checkin.skill_id: None}, synchronize_session=False)
     db.delete(skill)
     db.commit()
 

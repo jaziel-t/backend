@@ -3,6 +3,7 @@ import asyncio
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect, text
 
 from database import engine, Base
 import models  # 确保模型注册到 Base
@@ -11,6 +12,32 @@ from push_scheduler import start_scheduler
 
 # 本地开发时自动建表。云端用 Supabase 时表已存在，这里不会重复创建
 Base.metadata.create_all(bind=engine)
+
+
+def ensure_new_columns():
+    """给已存在的表补新增列：create_all 不会 ALTER 老表，缺列会让读写直接报错。"""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    # PostgreSQL 下关联 ID 是原生 UUID，SQLite 下按 CHAR(36) 存
+    id_type = "UUID" if engine.dialect.name == "postgresql" else "VARCHAR(36)"
+    extras = {
+        "checkins": {
+            "task_id": id_type,
+            "note_id": id_type,
+            "skill_id": id_type,
+        },
+    }
+    with engine.begin() as conn:
+        for table, columns in extras.items():
+            if table not in tables:
+                continue
+            existing = {c["name"] for c in inspector.get_columns(table)}
+            for name, coltype in columns.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {coltype}"))
+
+
+ensure_new_columns()
 
 
 @asynccontextmanager

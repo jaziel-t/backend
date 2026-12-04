@@ -193,6 +193,9 @@ class CheckinBase(BaseModel):
     duration: int = 0
     content: Optional[str] = None
     mood: Optional[str] = None
+    task_id: Optional[str] = None
+    note_id: Optional[str] = None
+    skill_id: Optional[str] = None
 
 
 class CheckinCreate(CheckinBase):
@@ -204,6 +207,9 @@ class CheckinUpdate(BaseModel):
     duration: Optional[int] = None
     content: Optional[str] = None
     mood: Optional[str] = None
+    task_id: Optional[str] = None
+    note_id: Optional[str] = None
+    skill_id: Optional[str] = None
 
 
 class CheckinOut(ORMBase, CheckinBase):
