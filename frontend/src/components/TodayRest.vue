@@ -58,9 +58,10 @@ function onMark() {
   display: flex; flex-direction: column;
   min-height: 146px;
   background: var(--surface);
-  border-radius: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: 18px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-xs);
   min-width: 0;
 }
 .w-stat-label { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 8px; }
@@ -71,11 +72,11 @@ function onMark() {
 }
 .rest-light {
   width: 100%; max-width: 20px; aspect-ratio: 1;
-  border-radius: 50%; border: 1px solid #d1d1d6;
-  background: #e5e5ea;
+  border-radius: 50%; border: 1px solid var(--border);
+  background: var(--surface-2);
   transition: background 0.2s, box-shadow 0.2s;
 }
-.rest-light.on { background: var(--success); border-color: var(--success); box-shadow: 0 1px 5px rgba(52, 199, 89, 0.4); }
+.rest-light.on { background: var(--success); border-color: var(--success); box-shadow: var(--shadow-xs); }
 .rest-num { font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
 .rest-num span { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-left: 3px; }
 .rest-next { font-size: 12px; color: var(--text-soft); margin-top: 6px; font-weight: 500; }

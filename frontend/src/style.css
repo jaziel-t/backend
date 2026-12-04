@@ -1,35 +1,41 @@
 :root {
-  /* iOS 系统色板 */
-  --bg: #f2f2f7;
+  /* 极简中性色板：大面积灰阶，强调色克制 */
+  --bg: #fafafa;
   --surface: #ffffff;
-  --surface-2: #f7f7fa;
-  --text: #1c1c1e;
-  --text-soft: #8e8e93;
-  --text-faint: #b4b4ba;
-  --separator: rgba(60, 60, 67, 0.1);
+  --surface-2: #f4f4f5;
+  --surface-3: #fafafa;
+  --text: #18181b;
+  --text-soft: #71717a;
+  --text-faint: #a1a1aa;
+  --separator: rgba(24, 24, 27, 0.08);
+  --border: rgba(24, 24, 27, 0.06);
 
-  --primary: #007aff;
-  --primary-soft: rgba(0, 122, 255, 0.1);
-  --success: #34c759;
-  --success-soft: rgba(52, 199, 89, 0.12);
-  --warning: #ff9500;
-  --warning-soft: rgba(255, 149, 0, 0.13);
-  --danger: #ff3b30;
-  --danger-soft: rgba(255, 59, 48, 0.1);
+  /* 主色改为近黑，shadcn 那种安静的黑白灰 */
+  --primary: #18181b;
+  --primary-hover: #27272a;
+  --primary-soft: rgba(24, 24, 27, 0.055);
 
-  /* 圆角尺度，统一到这几档 */
+  /* 状态色降饱和，只做点缀 */
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.1);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.1);
+  --danger: #c0392b;
+  --danger-soft: rgba(192, 57, 43, 0.09);
+
+  /* 圆角尺度，保留 iOS 手感 */
   --radius-xs: 8px;
   --radius-sm: 10px;
   --radius: 14px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
-  /* 阴影分层，低透明度多层叠加，做出材质层次 */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 2px 8px rgba(0, 0, 0, 0.06), 0 16px 48px rgba(0, 0, 0, 0.14);
-  --shadow-fab: 0 4px 14px rgba(0, 122, 255, 0.32), 0 1px 3px rgba(0, 0, 0, 0.1);
+  /* 阴影极淡，主要靠细边框做层次 */
+  --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.03);
+  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.03), 0 1px 3px rgba(24, 24, 27, 0.02);
+  --shadow: 0 1px 2px rgba(24, 24, 27, 0.03), 0 4px 12px rgba(24, 24, 27, 0.035);
+  --shadow-lg: 0 4px 12px rgba(24, 24, 27, 0.06), 0 12px 32px rgba(24, 24, 27, 0.1);
+  --shadow-fab: 0 4px 14px rgba(24, 24, 27, 0.18), 0 1px 3px rgba(24, 24, 27, 0.12);
 
   /* 动效曲线与时长，克制顺滑 */
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -64,7 +70,7 @@ body {
 }
 
 ::selection {
-  background: rgba(0, 122, 255, 0.18);
+  background: rgba(24, 24, 27, 0.14);
 }
 
 a {
@@ -133,11 +139,12 @@ select {
   line-height: 1.15;
 }
 
-/* iOS 分组卡片 */
+/* 极简卡片：细边框为主，阴影极淡 */
 .card {
   background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   padding: 16px;
   margin-bottom: 14px;
 }
@@ -170,6 +177,10 @@ select {
 .btn-primary {
   background: var(--primary);
   color: #fff;
+}
+.btn-primary:hover {
+  background: var(--primary-hover);
+  opacity: 1;
 }
 
 .btn-danger {
@@ -322,7 +333,7 @@ select {
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #007aff, #4da2ff);
+  background: var(--primary);
   border-radius: var(--radius-pill);
   transition: width var(--dur-3) var(--ease);
 }

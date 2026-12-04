@@ -81,10 +81,10 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   height: var(--nav-h);
   padding: 0 20px;
   padding-top: env(safe-area-inset-top);
-  background: rgba(249, 249, 249, 0.78);
+  background: rgba(250, 250, 250, 0.82);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 0.5px solid var(--separator);
+  border-bottom: 1px solid var(--border);
 }
 
 .brand {
@@ -104,11 +104,11 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   width: 29px;
   height: 29px;
   border-radius: 8px;
-  background: linear-gradient(145deg, #4da2ff, #007aff);
+  background: var(--primary);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
-  box-shadow: 0 2px 6px rgba(0, 122, 255, 0.28);
+  box-shadow: var(--shadow-sm);
 }
 
 .brand-name {
@@ -127,7 +127,8 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   left: 0;
   border-radius: 7px;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
   pointer-events: none;
   transition: transform var(--dur-2) var(--ease), width var(--dur-2) var(--ease), opacity var(--dur-2) ease;
 }

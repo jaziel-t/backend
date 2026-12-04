@@ -61,11 +61,11 @@ onMounted(() => load())
   display: flex;
   align-items: center;
   gap: 11px;
-  background: linear-gradient(135deg, #f0f6ff, #f7f3ff);
-  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 12px 14px;
   margin-bottom: 18px;
-  box-shadow: var(--shadow-sm);
 }
 .brief-icon {
   flex-shrink: 0;

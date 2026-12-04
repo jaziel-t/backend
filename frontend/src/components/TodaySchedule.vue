@@ -504,9 +504,10 @@ onMounted(load)
 .schedule-widget {
   grid-column: span 4;
   background: var(--surface);
-  border-radius: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: 18px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-xs);
   min-width: 0;
   margin-bottom: 14px;
 }
@@ -518,9 +519,9 @@ onMounted(load)
 .w-icon {
   width: 25px; height: 25px; border-radius: 7px;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: var(--surface-2); color: var(--text-soft);
 }
 .w-icon svg { width: 15px; height: 15px; }
-.w-icon.orange { background: var(--warning-soft); color: var(--warning); }
 
 .sched-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
 .sched-count { font-size: 11px; font-weight: 500; color: var(--text-soft); margin-left: 4px; }
@@ -540,7 +541,7 @@ onMounted(load)
 .sched-loading { font-size: 13px; color: var(--text-soft); padding: 12px 0; text-align: center; }
 
 .slot-block { margin-bottom: 12px; cursor: pointer; border-radius: 12px; transition: background 0.14s; }
-.slot-block:hover { background: rgba(0, 122, 255, 0.03); }
+.slot-block:hover { background: rgba(24, 24, 27, 0.025); }
 .slot-block:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .slot-label {
   display: flex; align-items: center; gap: 6px;
@@ -633,16 +634,19 @@ onMounted(load)
 /* 手动排期弹窗 */
 .picker-mask {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(24, 24, 27, 0.32);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   display: flex; align-items: center; justify-content: center;
 }
 .picker-sheet {
   width: min(420px, calc(100vw - 32px));
   max-height: 80vh;
   background: var(--surface);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
   display: flex; flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
 .picker-head {
@@ -679,9 +683,7 @@ onMounted(load)
 }
 .picker-item:disabled { opacity: 0.5; }
 .picker-item:active { background: var(--primary-soft); }
-.picker-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.picker-dot.project { background: var(--primary); }
-.picker-dot.task { background: var(--warning); }
+.picker-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--text-faint); }
 .picker-item-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-badge { flex-shrink: 0; font-size: 10px; color: var(--text-soft); }
 .picker-empty { font-size: 12px; color: var(--text-soft); padding: 8px 2px; }

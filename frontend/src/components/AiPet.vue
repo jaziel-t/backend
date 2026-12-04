@@ -89,11 +89,11 @@ onUnmounted(() => {
   position: relative;
   width: 52px; height: 52px; margin-left: auto;
   border-radius: 50%;
-  background: linear-gradient(140deg, #4da2ff, #007aff 55%, #af52de);
+  background: var(--primary);
   color: #fff;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 6px 20px rgba(0, 122, 255, 0.36), 0 1px 4px rgba(0, 0, 0, 0.12);
-  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s;
+  box-shadow: var(--shadow-fab);
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) ease;
   animation: pet-breathe 3.6s ease-in-out infinite;
 }
 .pet-fab svg { width: 27px; height: 27px; }
@@ -102,11 +102,11 @@ onUnmounted(() => {
 .pet-dot {
   position: absolute; top: 1px; right: 1px;
   width: 9px; height: 9px; border-radius: 50%;
-  background: #34c759; border: 2px solid #fff;
+  background: var(--success); border: 2px solid #fff;
 }
 @keyframes pet-breathe {
-  0%, 100% { box-shadow: 0 6px 20px rgba(0, 122, 255, 0.36), 0 1px 4px rgba(0, 0, 0, 0.12); }
-  50% { box-shadow: 0 8px 26px rgba(0, 122, 255, 0.52), 0 1px 4px rgba(0, 0, 0, 0.12); }
+  0%, 100% { box-shadow: var(--shadow-fab); }
+  50% { box-shadow: 0 6px 22px rgba(24, 24, 27, 0.26), 0 1px 4px rgba(24, 24, 27, 0.12); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pet-fab { animation: none; }
@@ -120,20 +120,21 @@ onUnmounted(() => {
   max-height: min(68vh, 620px);
   display: flex; flex-direction: column;
   background: var(--surface);
-  border-radius: 20px;
-  box-shadow: 0 18px 56px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.06);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
 .pet-head {
   flex-shrink: 0;
   display: flex; align-items: center; gap: 9px;
   padding: 13px 13px 11px;
-  border-bottom: 0.5px solid var(--separator);
-  background: linear-gradient(135deg, #f0f6ff, #f7f3ff);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-3);
 }
 .pet-avatar {
   width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
-  background: linear-gradient(140deg, #4da2ff, #af52de);
+  background: var(--primary);
   color: #fff; display: flex; align-items: center; justify-content: center;
 }
 .pet-avatar svg { width: 18px; height: 18px; }

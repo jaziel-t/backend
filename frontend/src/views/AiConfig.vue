@@ -110,7 +110,7 @@ async function save() {
 }
 .intro-icon {
   flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px;
-  background: linear-gradient(135deg, #007aff, #af52de); color: #fff;
+  background: var(--primary); color: #fff;
   display: flex; align-items: center; justify-content: center;
 }
 .intro-icon svg { width: 17px; height: 17px; }

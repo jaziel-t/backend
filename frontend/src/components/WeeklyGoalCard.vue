@@ -196,16 +196,17 @@ onMounted(load)
   grid-column: span 1;
   display: flex; flex-direction: column;
   min-height: 146px;
-  background: linear-gradient(150deg, #fff, #f0fbf4);
-  border-radius: 20px; padding: 18px;
-  box-shadow: var(--shadow); min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px;
+  box-shadow: var(--shadow-xs); min-width: 0;
 }
 .goal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .w-stat-label { font-size: 13px; font-weight: 600; color: var(--text-soft); }
 .goal-count { color: var(--success); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .goal-add {
   flex-shrink: 0; width: 24px; height: 24px; border-radius: 8px;
-  background: var(--success-soft); color: var(--success);
+  background: var(--surface-2); color: var(--text-soft);
   display: flex; align-items: center; justify-content: center;
 }
 .goal-add svg { width: 14px; height: 14px; }
@@ -226,22 +227,23 @@ onMounted(load)
 .goal-check.checked svg { opacity: 1; animation: check-pop var(--dur-3) var(--ease-out); }
 .goal-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .goal-item.done .goal-title { text-decoration: line-through; color: var(--text-soft); }
-.goal-badge { flex-shrink: 0; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; }
-.goal-badge.project { color: var(--primary); background: var(--primary-soft); }
-.goal-badge.study_task { color: var(--warning); background: var(--warning-soft); }
+.goal-badge { flex-shrink: 0; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: var(--surface-2); color: var(--text-soft); }
 .goal-del { flex-shrink: 0; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; color: #c7c7cc; }
 .goal-del svg { width: 12px; height: 12px; }
 
 .picker-mask {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(24, 24, 27, 0.32);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   display: flex; align-items: center; justify-content: center;
 }
 .picker-sheet {
   width: min(420px, calc(100vw - 32px)); max-height: 80vh;
-  background: var(--surface); border-radius: 20px;
+  background: var(--surface); border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
   display: flex; flex-direction: column; overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-lg);
 }
 .picker-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 18px 12px; border-bottom: 0.5px solid var(--separator); }
 .picker-title { font-size: 17px; font-weight: 700; color: var(--text); }
@@ -256,9 +258,7 @@ onMounted(load)
 .picker-item { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px; border-radius: 11px; background: var(--surface-2); text-align: left; }
 .picker-item:disabled { opacity: 0.5; }
 .picker-item:active { background: var(--primary-soft); }
-.picker-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.picker-dot.project { background: var(--primary); }
-.picker-dot.task { background: var(--warning); }
+.picker-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--text-faint); }
 .picker-item-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-item .picker-badge { color: var(--text-soft); }
 .picker-empty { font-size: 12px; color: var(--text-soft); padding: 8px 2px; }
