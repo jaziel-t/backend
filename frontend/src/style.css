@@ -581,6 +581,10 @@ select {
    iOS 状态栏图标固定白色，所以浅色主题下把顶栏整体翻深色，图标才看得清。
    深色主题本来就是深色顶栏，无需处理。 */
 @media (display-mode: standalone) {
+  /* 顶栏下移后，顶部状态栏区域保持深色，避免浅色主题出现白边 */
+  html:not([data-theme='dark']) .app-shell::before {
+    background: #18181b;
+  }
   html:not([data-theme='dark']) .topbar {
     background: rgba(24, 24, 27, 0.94);
     border-bottom-color: rgba(255, 255, 255, 0.1);

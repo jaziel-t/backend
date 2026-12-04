@@ -197,9 +197,23 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
 }
 
 @media (max-width: 560px) {
+  /* 手机端整条顶栏下移一点，顶部空白用固定背景条遮住滚动内容 */
+  .app-shell::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: var(--bg);
+    z-index: 19;
+    pointer-events: none;
+  }
   .topbar {
     padding: 0 12px;
     padding-top: env(safe-area-inset-top);
+    margin-top: 8px;
+    top: 8px;
   }
   .brand-name {
     display: none;
