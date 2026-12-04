@@ -266,7 +266,7 @@ onMounted(() => {
   padding: 8px 11px; font-size: 14px;
   background: var(--surface); color: var(--text); outline: none;
 }
-.search-input:focus { border-color: var(--primary); background: #fff; }
+.search-input:focus { border-color: var(--primary); background: var(--surface); }
 .search-input::-webkit-search-cancel-button { display: none; }
 .search-clear {
   flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;

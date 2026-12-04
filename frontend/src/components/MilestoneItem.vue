@@ -111,10 +111,10 @@ async function remove() {
   width: 23px;
   height: 23px;
   margin-top: 1px;
-  border: 2px solid #c7c7cc;
+  border: 2px solid var(--check-border);
   border-radius: 50%;
-  background: #fff;
-  color: #fff;
+  background: var(--surface);
+  color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;

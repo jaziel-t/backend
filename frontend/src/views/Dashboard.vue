@@ -202,8 +202,8 @@ watch(dataVersion, () => onAiApplied())
   position: relative;
   z-index: 2;
   width: 42px; height: 42px; border-radius: 50%;
-  background: var(--btn-primary-bg); color: #fff;
-  border: 1px solid rgba(24, 24, 27, 0.9);
+  background: var(--btn-primary-bg); color: var(--on-primary);
+  border: 1px solid var(--btn-primary-border);
   display: flex; align-items: center; justify-content: center;
   box-shadow: var(--btn-primary-shadow);
   transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), background var(--dur-2) ease;
@@ -220,7 +220,7 @@ watch(dataVersion, () => onAiApplied())
   top: 50px;
   right: 0;
   width: 218px;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--surface);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-radius: 16px;
@@ -241,8 +241,8 @@ watch(dataVersion, () => onAiApplied())
   border-radius: 11px;
   transition: background 0.14s;
 }
-.quick-menu-item:hover { background: rgba(118, 118, 128, 0.09); }
-.quick-menu-item:active { background: rgba(118, 118, 128, 0.16); }
+.quick-menu-item:hover { background: var(--hover-bg); }
+.quick-menu-item:active { background: var(--hover-bg-strong); }
 
 .qm-icon {
   flex-shrink: 0;
@@ -323,7 +323,7 @@ watch(dataVersion, () => onAiApplied())
 .heat-cell-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
 .heat-cell {
   width: 100%; aspect-ratio: 1; max-width: 26px;
-  border-radius: 7px; background: rgba(118, 118, 128, 0.12);
+  border-radius: 7px; background: var(--track);
 }
 .heat-cell.active { background: var(--warning); }
 .heat-day { font-size: 10px; color: var(--text-soft); }

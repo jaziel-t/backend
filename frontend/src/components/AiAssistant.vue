@@ -243,7 +243,7 @@ function onKeydown(e) {
 .checkbox-box {
   display: flex; align-items: center; justify-content: center;
   width: 19px; height: 19px; border-radius: 6px;
-  border: 1.5px solid #c7c7cc; color: #fff; transition: all 0.15s;
+  border: 1.5px solid var(--check-border); color: var(--on-primary); transition: all 0.15s;
 }
 .checkbox-box svg { width: 12px; height: 12px; opacity: 0; }
 .draft-check input:checked + .checkbox-box { background: var(--primary); border-color: var(--primary); }
@@ -277,11 +277,11 @@ function onKeydown(e) {
   padding: 10px 12px; font-size: 16px; background: var(--surface-2);
   outline: none;
 }
-.ai-input:focus { border-color: var(--primary); background: #fff; }
+.ai-input:focus { border-color: var(--primary); background: var(--surface); }
 .ai-send {
   flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px;
-  background: var(--btn-primary-bg); color: #fff;
-  border: 1px solid rgba(24, 24, 27, 0.9);
+  background: var(--btn-primary-bg); color: var(--on-primary);
+  border: 1px solid var(--btn-primary-border);
   display: flex; align-items: center; justify-content: center;
   box-shadow: var(--btn-primary-shadow);
   transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);

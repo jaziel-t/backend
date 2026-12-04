@@ -90,8 +90,8 @@ onUnmounted(() => {
   width: 52px; height: 52px; margin-left: auto;
   border-radius: 50%;
   background: var(--btn-primary-bg);
-  color: #fff;
-  border: 1px solid rgba(24, 24, 27, 0.9);
+  color: var(--on-primary);
+  border: 1px solid var(--btn-primary-border);
   display: flex; align-items: center; justify-content: center;
   box-shadow: var(--btn-primary-shadow);
   transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) ease;
@@ -104,7 +104,7 @@ onUnmounted(() => {
 .pet-dot {
   position: absolute; top: 1px; right: 1px;
   width: 9px; height: 9px; border-radius: 50%;
-  background: var(--success); border: 2px solid #fff;
+  background: var(--success); border: 2px solid var(--surface);
 }
 @keyframes pet-breathe {
   0%, 100% { box-shadow: var(--btn-primary-shadow); }
@@ -137,7 +137,7 @@ onUnmounted(() => {
 .pet-avatar {
   width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
   background: var(--primary);
-  color: #fff; display: flex; align-items: center; justify-content: center;
+  color: var(--on-primary); display: flex; align-items: center; justify-content: center;
 }
 .pet-avatar svg { width: 18px; height: 18px; }
 .pet-name { flex: 1; font-size: 14px; font-weight: 600; color: var(--text); }
@@ -147,7 +147,7 @@ onUnmounted(() => {
   display: flex; align-items: center; justify-content: center;
   color: var(--text-soft);
 }
-.pet-head-btn:hover { background: rgba(118, 118, 128, 0.1); }
+.pet-head-btn:hover { background: var(--hover-bg); }
 .pet-head-btn svg { width: 15px; height: 15px; }
 
 .pet-body {

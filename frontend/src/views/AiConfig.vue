@@ -191,7 +191,7 @@ async function save() {
 }
 .intro-icon {
   flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px;
-  background: var(--primary); color: #fff;
+  background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
 }
 .intro-icon svg { width: 17px; height: 17px; }
@@ -230,7 +230,7 @@ async function save() {
 .push-head { display: flex; align-items: center; gap: 11px; }
 .push-icon {
   flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px;
-  background: var(--primary); color: #fff;
+  background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
 }
 .push-icon svg { width: 17px; height: 17px; }
@@ -249,7 +249,7 @@ async function save() {
 .switch:disabled { opacity: 0.5; cursor: not-allowed; }
 .switch-knob {
   width: 20px; height: 20px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  background: var(--switch-knob); box-shadow: var(--shadow-sm);
   transition: transform var(--dur-2) var(--ease);
 }
 .switch.on .switch-knob { transform: translateX(18px); }
@@ -266,7 +266,7 @@ async function save() {
   background: var(--surface-2); border: 1px solid var(--border);
   padding: 4px 9px; border-radius: var(--radius-xs);
 }
-.time-chip.sent { color: #fff; background: var(--success); border-color: var(--success); }
+.time-chip.sent { color: var(--on-primary); background: var(--success); border-color: var(--success); }
 
 .push-warn {
   font-size: 12px; color: var(--warning); line-height: 1.5;

@@ -364,7 +364,7 @@ async function remove() {
 .checkbox-box {
   display: flex; align-items: center; justify-content: center;
   width: 19px; height: 19px; border-radius: 6px;
-  border: 1.5px solid #c7c7cc; color: #fff; transition: all 0.15s;
+  border: 1.5px solid var(--check-border); color: var(--on-primary); transition: all 0.15s;
 }
 .checkbox-box svg { width: 12px; height: 12px; opacity: 0; }
 .plan-check input:checked + .checkbox-box { background: var(--primary); border-color: var(--primary); }

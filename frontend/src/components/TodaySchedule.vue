@@ -541,7 +541,7 @@ onMounted(load)
 .sched-btn:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
 .sched-btn:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
 .sched-btn:disabled { opacity: 0.5; transform: none; box-shadow: var(--shadow-xs); }
-.ai-btn { background: var(--btn-primary-bg); color: #fff; border-color: rgba(24, 24, 27, 0.9); box-shadow: var(--btn-primary-shadow); }
+.ai-btn { background: var(--btn-primary-bg); color: var(--on-primary); border-color: var(--btn-primary-border); box-shadow: var(--btn-primary-shadow); }
 .ai-btn:hover { box-shadow: var(--btn-primary-shadow-hover); }
 .ai-btn:active { box-shadow: var(--btn-primary-shadow-active); }
 
@@ -597,7 +597,7 @@ onMounted(load)
 .sched-item.done .item-title { text-decoration: line-through; color: var(--text-soft); }
 .check {
   flex-shrink: 0; width: 19px; height: 19px; border-radius: 6px;
-  border: 1.5px solid #c7c7cc; color: #fff;
+  border: 1.5px solid var(--check-border); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
   transition: background var(--dur-1) ease, border-color var(--dur-1) ease, transform var(--dur-1) var(--ease);
 }
@@ -625,7 +625,7 @@ onMounted(load)
 .ai-draft-item.unchecked { opacity: 0.5; }
 .draft-check { flex-shrink: 0; padding-top: 2px; cursor: pointer; }
 .draft-check input { position: absolute; opacity: 0; width: 0; height: 0; }
-.checkbox-box { display: flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 6px; border: 1.5px solid #c7c7cc; color: #fff; }
+.checkbox-box { display: flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 6px; border: 1.5px solid var(--check-border); color: var(--on-primary); }
 .checkbox-box svg { width: 12px; height: 12px; opacity: 0; }
 .draft-check input:checked + .checkbox-box { background: var(--primary); border-color: var(--primary); }
 .draft-check input:checked + .checkbox-box svg { opacity: 1; }
@@ -640,7 +640,7 @@ onMounted(load)
 
 .drag-ghost {
   position: fixed; z-index: 9999; pointer-events: none;
-  background: var(--primary); color: #fff;
+  background: var(--primary); color: var(--on-primary);
   font-size: 12px; font-weight: 600;
   padding: 8px 12px; border-radius: var(--radius-sm);
   box-shadow: var(--shadow-lg);
@@ -651,7 +651,7 @@ onMounted(load)
 /* 手动排期弹窗 */
 .picker-mask {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(24, 24, 27, 0.32);
+  background: var(--mask);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   display: flex; align-items: center; justify-content: center;
@@ -715,11 +715,11 @@ onMounted(load)
   border: 1px solid var(--separator); border-radius: 10px;
   padding: 9px 11px; font-size: 13px; background: var(--surface-2); outline: none;
 }
-.picker-manual-input:focus { border-color: var(--primary); background: #fff; }
+.picker-manual-input:focus { border-color: var(--primary); background: var(--surface); }
 .picker-manual-go {
   flex-shrink: 0; padding: 0 15px; border-radius: 10px;
-  background: var(--btn-primary-bg); color: #fff;
-  border: 1px solid rgba(24, 24, 27, 0.9);
+  background: var(--btn-primary-bg); color: var(--on-primary);
+  border: 1px solid var(--btn-primary-border);
   box-shadow: var(--btn-primary-shadow);
   font-size: 13px; font-weight: 600;
   transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);

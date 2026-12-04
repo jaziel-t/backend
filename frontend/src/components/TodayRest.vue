@@ -100,8 +100,8 @@ function onMark() {
 .rest-enable.on { color: var(--success); }
 .rest-enable:disabled { opacity: 0.7; transform: none; box-shadow: var(--shadow-xs); }
 .rest-mark {
-  background: var(--btn-primary-bg); color: #fff;
-  border: 1px solid rgba(24, 24, 27, 0.9);
+  background: var(--btn-primary-bg); color: var(--on-primary);
+  border: 1px solid var(--btn-primary-border);
   box-shadow: var(--btn-primary-shadow);
 }
 .rest-mark:hover { transform: translateY(-1px); box-shadow: var(--btn-primary-shadow-hover); }

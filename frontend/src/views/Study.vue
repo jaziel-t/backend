@@ -438,7 +438,7 @@ onMounted(() => {
 .task-top { display: flex; align-items: flex-start; gap: 12px; }
 .check {
   flex-shrink: 0; width: 23px; height: 23px; margin-top: 1px;
-  border: 2px solid #d4d4d8; border-radius: 50%; background: var(--surface); color: #fff;
+  border: 2px solid var(--check-border); border-radius: 50%; background: var(--surface); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center; padding: 0;
   transition: background 0.2s, border-color 0.2s, transform 0.12s;
 }

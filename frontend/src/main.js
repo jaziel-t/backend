@@ -4,9 +4,20 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 import { restReminder } from './utils/restReminder'
+import { preferredTheme, applyTheme } from './utils/theme'
 import api from './api'
 
+// 挂载前定主题，避免深色下先闪一下白屏
+applyTheme(preferredTheme())
+
 createApp(App).use(createPinia()).use(router).mount('#app')
+
+// 生产环境注册 Service Worker，让 PWA 能离线打开外壳
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
+}
 
 // 全局唯一定时器，切到任何页面都会提醒
 restReminder.start()

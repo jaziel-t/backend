@@ -2,7 +2,13 @@
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import AiPet from './components/AiPet.vue'
+import { toggleTheme } from './utils/theme'
 const route = useRoute()
+
+const isDark = ref(document.documentElement.getAttribute('data-theme') === 'dark')
+function switchTheme() {
+  isDark.value = toggleTheme()
+}
 
 // 顶部导航的滑动指示块：跟随当前路由，尺寸按激活项实测，切页时平滑滑过去
 const navRef = ref(null)
@@ -46,13 +52,24 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
         <span class="brand-mark">进</span>
         <span class="brand-name">我的进度</span>
       </router-link>
-      <nav ref="navRef" class="segmented nav">
-        <span
-          class="nav-indicator"
-          :style="{ transform: `translateX(${indicator.left}px)`, width: indicator.width + 'px', opacity: indicator.ready ? 1 : 0 }"
-        ></span>
-        <router-link v-for="l in navLinks" :key="l.to" :to="l.to" class="nav-link" :class="{ active: l.match(route.path) }">{{ l.label }}</router-link>
-      </nav>
+      <div class="topbar-right">
+        <nav ref="navRef" class="segmented nav">
+          <span
+            class="nav-indicator"
+            :style="{ transform: `translateX(${indicator.left}px)`, width: indicator.width + 'px', opacity: indicator.ready ? 1 : 0 }"
+          ></span>
+          <router-link v-for="l in navLinks" :key="l.to" :to="l.to" class="nav-link" :class="{ active: l.match(route.path) }">{{ l.label }}</router-link>
+        </nav>
+        <button class="theme-toggle" @click="switchTheme" :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'" :title="isDark ? '切换到浅色模式' : '切换到深色模式'">
+          <svg v-if="isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
     </header>
     <main>
       <router-view v-slot="{ Component }">
@@ -81,7 +98,7 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   height: var(--nav-h);
   padding: 0 20px;
   padding-top: env(safe-area-inset-top);
-  background: rgba(250, 250, 250, 0.82);
+  background: var(--topbar-bg);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--border);
@@ -105,7 +122,7 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   height: 29px;
   border-radius: 8px;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-size: 15px;
   font-weight: 600;
   box-shadow: var(--shadow-sm);
@@ -115,10 +132,35 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   color: var(--text);
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
 .nav {
   flex-shrink: 0;
   position: relative;
 }
+
+.theme-toggle {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-soft);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  transition: color var(--dur-2) ease, transform var(--dur-2) var(--ease), background var(--dur-2) ease;
+}
+.theme-toggle svg { width: 16px; height: 16px; }
+.theme-toggle:hover { color: var(--text); transform: translateY(-1px); }
+.theme-toggle:active { transform: translateY(1px); }
 
 .nav-indicator {
   position: absolute;
@@ -163,7 +205,14 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
     display: none;
   }
   .nav a.nav-link {
-    padding: 7px 13px;
+    padding: 7px 12px;
+  }
+  .topbar-right {
+    gap: 6px;
+  }
+  .theme-toggle {
+    width: 30px;
+    height: 30px;
   }
 }
 </style>

@@ -221,7 +221,7 @@ onMounted(load)
 .goal-item { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .goal-check {
   flex-shrink: 0; width: 17px; height: 17px; border-radius: 5px;
-  border: 1.5px solid #c7c7cc; color: #fff;
+  border: 1.5px solid var(--check-border); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
   transition: background var(--dur-1) ease, border-color var(--dur-1) ease, transform var(--dur-1) var(--ease);
 }
@@ -237,7 +237,7 @@ onMounted(load)
 
 .picker-mask {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(24, 24, 27, 0.32);
+  background: var(--mask);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   display: flex; align-items: center; justify-content: center;

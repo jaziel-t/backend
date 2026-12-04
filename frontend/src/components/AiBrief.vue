@@ -70,7 +70,7 @@ onMounted(() => load())
 .brief-icon {
   flex-shrink: 0;
   width: 30px; height: 30px; border-radius: 9px;
-  background: var(--primary); color: #fff;
+  background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
 }
 .brief-icon svg { width: 17px; height: 17px; }
@@ -81,7 +81,7 @@ onMounted(() => load())
 }
 .brief-skeleton {
   display: block; width: 70%; height: 12px; border-radius: 6px;
-  background: rgba(118, 118, 128, 0.12);
+  background: var(--track);
   animation: pulse 1.2s ease-in-out infinite;
 }
 @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
