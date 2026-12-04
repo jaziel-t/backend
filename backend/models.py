@@ -149,6 +149,9 @@ class Schedule(Base):
     note = Column(Text, nullable=True)
     status = Column(String(20), nullable=False, default="待办", server_default=text("'待办'"))
     source = Column(String(20), nullable=False, default="manual", server_default=text("'manual'"))  # manual / ai
+    source_type = Column(String(20), nullable=False, default="manual", server_default=text("'manual'"))  # project / study_task / manual / ai
+    source_id = Column(UUIDType(), nullable=True)
+    linked_prev_status = Column(String(20), nullable=True)
     sort_order = Column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at = ts_column()
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())

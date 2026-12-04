@@ -247,6 +247,7 @@ class ApplyResult(BaseModel):
 class ApplyResponse(BaseModel):
     created: List[ApplyResult]
     count: int
+    skipped: int = 0
 
 
 class NextStepsRequest(BaseModel):
@@ -269,6 +270,8 @@ class ScheduleBase(BaseModel):
     note: Optional[str] = None
     status: str = "待办"
     source: str = "manual"
+    source_type: str = "manual"
+    source_id: Optional[str] = None
     sort_order: int = 0
 
 
@@ -282,6 +285,8 @@ class ScheduleUpdate(BaseModel):
     title: Optional[str] = None
     note: Optional[str] = None
     status: Optional[str] = None
+    source_type: Optional[str] = None
+    source_id: Optional[str] = None
     sort_order: Optional[int] = None
 
 
@@ -289,6 +294,15 @@ class ScheduleOut(ORMBase, ScheduleBase):
     id: str
     created_at: datetime
     updated_at: datetime
+
+
+class ScheduleCreatedOut(ScheduleOut):
+    duplicate: bool = False
+
+
+class ScheduleToggleResponse(BaseModel):
+    item: ScheduleOut
+    linked_status: Optional[str] = None
 
 
 class ScheduleReorderItem(BaseModel):

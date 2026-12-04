@@ -1,9 +1,8 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
-import AiBrief from '../components/AiBrief.vue'
-import AiAssistant from '../components/AiAssistant.vue'
+import { dataVersion } from '../utils/dataVersion'
 import TodaySchedule from '../components/TodaySchedule.vue'
 import TodayRest from '../components/TodayRest.vue'
 import WeeklyGoalCard from '../components/WeeklyGoalCard.vue'
@@ -89,6 +88,9 @@ async function onAiApplied() {
     // 刷新失败不影响已有数据
   }
 }
+
+// 小宠物挂在 App.vue，它采纳草稿后通过 dataVersion 通知概览刷新
+watch(dataVersion, () => onAiApplied())
 </script>
 
 <template>
@@ -124,8 +126,6 @@ async function onAiApplied() {
 
     <template v-else>
       <div class="dash-layout">
-        <AiBrief class="area-brief" />
-
         <div class="dash-col col-left">
           <TodayRest />
           <WeeklyGoalCard />
@@ -133,7 +133,6 @@ async function onAiApplied() {
 
         <div class="dash-col col-center">
           <TodaySchedule @changed="onAiApplied" />
-          <AiAssistant @applied="onAiApplied" />
         </div>
 
         <div class="dash-col col-right">
@@ -269,7 +268,6 @@ async function onAiApplied() {
   gap: 16px;
   align-items: start;
 }
-.area-brief { grid-column: 1 / -1; }
 .dash-col {
   display: flex;
   flex-direction: column;
@@ -367,11 +365,10 @@ async function onAiApplied() {
   .dash-col { width: 100%; gap: 12px; }
   .dash-layout > *, .dash-col > * { width: 100%; }
 
-  /* 手机上排期和 AI 助手优先，简报始终在最前 */
-  .area-brief { order: 0; }
-  .col-center { order: 1; }
-  .col-left { order: 2; }
-  .col-right { order: 3; }
+  /* 手机上排期优先，其次休息和目标 */
+  .col-center { order: 0; }
+  .col-left { order: 1; }
+  .col-right { order: 2; }
 }
 
 @media (max-width: 640px) {

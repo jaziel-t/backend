@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../api'
+import { markDataChanged } from '../utils/dataVersion'
 
 const emit = defineEmits(['changed'])
 
@@ -55,6 +56,24 @@ const bySlot = computed(() => {
 const doneCount = computed(() => items.value.filter((x) => x.status === '完成').length)
 const checkedAi = computed(() => aiDrafts.value.filter((d) => d.checked))
 
+// 今天已经排过的实体：按来源 ID 判断，标题集合用于兼容没有来源信息的历史数据
+const scheduledSourceKeys = computed(() => {
+  const keys = new Set()
+  const titles = new Set()
+  for (const x of items.value) {
+    if (x.source_type && x.source_id) keys.add(`${x.source_type}:${x.source_id}`)
+    if (x.title) titles.add(x.title.trim())
+  }
+  return { keys, titles }
+})
+
+function isAlreadyScheduled(kind, item) {
+  const sourceType = kind === 'project' ? 'project' : 'study_task'
+  const title = kind === 'project' ? item.name : item.title
+  const { keys, titles } = scheduledSourceKeys.value
+  return keys.has(`${sourceType}:${item.id}`) || titles.has(String(title).trim())
+}
+
 async function load() {
   loading.value = true
   error.value = ''
@@ -69,11 +88,11 @@ async function load() {
 }
 
 async function toggleDone(item) {
-  const next = item.status === '完成' ? '待办' : '完成'
   try {
-    const { data } = await api.put(`/schedule/${item.id}`, { status: next })
-    Object.assign(item, data)
+    const { data } = await api.post(`/schedule/${item.id}/toggle`)
+    Object.assign(item, data.item)
     emit('changed')
+    markDataChanged()
   } catch (e) {
     error.value = '更新失败，稍后再试'
   }
@@ -85,6 +104,7 @@ async function removeItem(id) {
   try {
     await api.delete(`/schedule/${id}`)
     emit('changed')
+    markDataChanged()
   } catch (e) {
     items.value = backup
     error.value = '删除失败，已恢复'
@@ -103,12 +123,15 @@ async function addTask() {
       title,
       status: '待办',
       source: 'manual',
+      source_type: 'manual',
+      source_id: null,
       sort_order: bySlot.value[slot].length,
     })
     items.value.push(data)
     manualTitle.value = ''
     pickerSlot.value = null
     emit('changed')
+    markDataChanged()
   } catch (e) {
     pickerError.value = '添加失败，稍后再试'
   } finally {
@@ -130,8 +153,12 @@ async function openPicker(slot) {
       api.get('/study/tasks'), // 后端只支持单值精确过滤，拉全量本地筛
     ])
     candidates.value = {
-      projects: p.data.filter((x) => PICKABLE_PROJECT_STATUS.includes(x.status)),
-      tasks: t.data.filter((x) => x.status !== '完成'),
+      projects: p.data.filter(
+        (x) => PICKABLE_PROJECT_STATUS.includes(x.status) && !isAlreadyScheduled('project', x),
+      ),
+      tasks: t.data.filter(
+        (x) => x.status !== '完成' && !isAlreadyScheduled('task', x),
+      ),
     }
   } catch {
     pickerError.value = '候选加载失败，关掉重试'
@@ -158,10 +185,13 @@ async function pickCandidate(kind, item) {
       title: kind === 'project' ? item.name : item.title,
       status: '待办',
       source: 'manual',
+      source_type: kind === 'project' ? 'project' : 'study_task',
+      source_id: item.id,
       sort_order: bySlot.value[slot].length,
     })
-    items.value.push(data)
+    if (!data.duplicate) items.value.push(data)
     emit('changed')
+    markDataChanged()
     pickerSlot.value = null
   } catch {
     pickerError.value = '添加失败，稍后再试'
@@ -247,6 +277,7 @@ async function moveItem(id, hint) {
       date: today,
       items: next.map((x) => ({ id: x.id, slot: x.slot, sort_order: x.sort_order })),
     })
+    markDataChanged()
   } catch (e) {
     items.value = backup
     error.value = '拖动没保存成功，已回到原位'
@@ -286,9 +317,10 @@ async function applyAi() {
       items: picked.map((d) => ({ kind: d.kind, payload: d.payload })),
     })
     aiDrafts.value = aiDrafts.value.filter((d) => !d.checked)
-    aiApplied.value = `已加入 ${data.count} 条排期`
+    aiApplied.value = `已加入 ${data.count} 条排期${data.skipped ? `，跳过 ${data.skipped} 条重复` : ''}`
     await load()
     emit('changed')
+    markDataChanged()
   } catch (e) {
     const detail = e.response?.data?.detail
     aiError.value = typeof detail === 'string' ? detail : (detail?.message || '写入失败，稍后再试')
@@ -426,7 +458,7 @@ onMounted(load)
                   <span class="picker-item-name">{{ p.name }}</span>
                   <span class="picker-badge">项目</span>
                 </button>
-                <div v-if="!candidates.projects.length" class="picker-empty">暂无未完成项目</div>
+                <div v-if="!candidates.projects.length" class="picker-empty">没有可排的项目（今天已排完或不满足条件）</div>
               </div>
               <div class="picker-group">
                 <div class="picker-group-title">学习任务 <span>{{ candidates.tasks.length }}</span></div>
@@ -441,7 +473,7 @@ onMounted(load)
                   <span class="picker-item-name">{{ t.title }}</span>
                   <span class="picker-badge">学习</span>
                 </button>
-                <div v-if="!candidates.tasks.length" class="picker-empty">暂无未完成学习任务</div>
+                <div v-if="!candidates.tasks.length" class="picker-empty">没有可排的学习任务（今天已排完或不满足条件）</div>
               </div>
             </template>
           </div>

@@ -1,5 +1,6 @@
 <script setup>
 import { useRoute } from 'vue-router'
+import AiPet from './components/AiPet.vue'
 const route = useRoute()
 </script>
 
@@ -21,6 +22,7 @@ const route = useRoute()
     <main>
       <router-view />
     </main>
+    <AiPet />
   </div>
 </template>
 

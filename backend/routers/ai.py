@@ -3,6 +3,7 @@
 AI 只返回草稿，绝不自动写库。所有写操作都发生在用户点「采纳」之后，
 由 /apply 在单个事务里完成，任何一条失败就整体回滚。
 """
+import uuid
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -37,6 +38,39 @@ VALID_INTENTS = {"schedule", "review", "study", "bottleneck", "general"}
 
 def _ai_error_handler(err: AiError):
     raise HTTPException(status_code=502, detail={"code": err.code, "message": err.message})
+
+
+def _resolve_schedule_source(db: Session, obj_data: dict):
+    """给 AI 排期草稿绑定来源，优先用草稿带的 ID，其次按标题精确匹配。"""
+    source_type = obj_data.get("source_type")
+    source_id = obj_data.get("source_id")
+    if source_type in ("project", "study_task") and source_id:
+        try:
+            source_id = str(uuid.UUID(str(source_id)))
+        except (ValueError, AttributeError, TypeError):
+            source_id = None
+        if source_id:
+            model = Project if source_type == "project" else StudyTask
+            if db.query(model).filter(model.id == source_id).first():
+                obj_data["source_type"] = source_type
+                obj_data["source_id"] = source_id
+                return
+
+    title = (obj_data.get("title") or "").strip()
+    if title:
+        project = db.query(Project).filter(Project.name == title, Project.status != "完成").first()
+        if project:
+            obj_data["source_type"] = "project"
+            obj_data["source_id"] = str(project.id)
+            return
+        task = db.query(StudyTask).filter(StudyTask.title == title, StudyTask.status != "完成").first()
+        if task:
+            obj_data["source_type"] = "study_task"
+            obj_data["source_id"] = str(task.id)
+            return
+
+    obj_data["source_type"] = "ai"
+    obj_data["source_id"] = None
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -226,11 +260,26 @@ def apply(data: ApplyRequest, db: Session = Depends(get_db)):
             if obj_data.get("schedule_date") and obj_data["schedule_date"] < date.today():
                 raise HTTPException(status_code=422, detail="排期日期不能早于今天")
             obj_data["source"] = "ai"
+            _resolve_schedule_source(db, obj_data)
         validated.append((item.kind, model_cls, obj_data))
 
     created = []
+    skipped = 0
     try:
         for kind, model_cls, obj_data in validated:
+            if kind == "schedule_item" and obj_data.get("source_id"):
+                duplicate = (
+                    db.query(Schedule)
+                    .filter(
+                        Schedule.schedule_date == obj_data["schedule_date"],
+                        Schedule.source_type == obj_data["source_type"],
+                        Schedule.source_id == obj_data["source_id"],
+                    )
+                    .first()
+                )
+                if duplicate:
+                    skipped += 1
+                    continue
             obj = model_cls(**obj_data)
             db.add(obj)
             db.flush()  # 拿到 id，先不提交
@@ -240,7 +289,7 @@ def apply(data: ApplyRequest, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=422, detail="写入失败，已全部撤销，一条都没保存")
 
-    return ApplyResponse(created=created, count=len(created))
+    return ApplyResponse(created=created, count=len(created), skipped=skipped)
 
 
 @router.get("/config", response_model=AiSettingOut)

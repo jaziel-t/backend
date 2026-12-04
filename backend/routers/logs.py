@@ -21,9 +21,18 @@ def list_logs(
     log_date: date = Query(default_factory=date.today),
     start_date: date | None = Query(None, description="起始日期，含当天"),
     end_date: date | None = Query(None, description="结束日期，含当天"),
+    search: str | None = Query(None, description="按标题模糊搜索，传了就忽略日期参数"),
     db: Session = Depends(get_db),
 ):
     query = db.query(InstantLog)
+    keyword = (search or "").strip()
+    if keyword:
+        # 只查标题，不碰描述；搜索走全库，日期最新的排前面
+        return (
+            query.filter(InstantLog.title.ilike(f"%{keyword}%"))
+            .order_by(InstantLog.log_date.desc(), InstantLog.logged_at.desc(), InstantLog.created_at.desc())
+            .all()
+        )
     if start_date and end_date:
         query = query.filter(InstantLog.log_date >= start_date, InstantLog.log_date <= end_date)
     else:

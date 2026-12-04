@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api'
 
@@ -13,6 +13,7 @@ function localTimeKey(d) {
 }
 
 const selectedDate = ref(localDateKey(new Date()))
+const keyword = ref('')
 const logs = ref([])
 const loading = ref(true)
 const loadError = ref('')
@@ -25,12 +26,17 @@ const syncFailed = ref(false)
 const form = ref({ title: '', description: '', log_date: localDateKey(new Date()), log_time: localTimeKey(new Date()) })
 const showForm = ref(false)
 const isToday = computed(() => selectedDate.value === localDateKey(new Date()))
+const isSearching = computed(() => keyword.value.trim().length > 0)
+let searchTimer = null
 
 async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const { data } = await api.get('/logs', { params: { log_date: selectedDate.value } })
+    const params = isSearching.value
+      ? { search: keyword.value.trim() }
+      : { log_date: selectedDate.value }
+    const { data } = await api.get('/logs', { params })
     logs.value = data
   } catch {
     loadError.value = '加载失败，稍后再试'
@@ -38,6 +44,22 @@ async function load() {
     loading.value = false
   }
 }
+
+function clearKeyword() {
+  keyword.value = ''
+  if (searchTimer) clearTimeout(searchTimer)
+  load()
+}
+
+// 输入关键词后防抖搜索，清空时立即恢复按日期查看
+watch(keyword, () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  if (!keyword.value.trim()) {
+    load()
+    return
+  }
+  searchTimer = setTimeout(load, 300)
+})
 
 function openForm(item = null) {
   editingId.value = item?.id || null
@@ -133,12 +155,18 @@ onMounted(() => {
     <div class="page-header">
       <h1 class="page-title">即时记录</h1>
       <div class="header-actions">
-        <button class="btn" :disabled="syncing" @click="syncNotion">{{ syncing ? '同步中...' : '同步 Notion' }}</button>
+        <button class="btn" :disabled="syncing || isSearching" :title="isSearching ? '清空搜索后再同步' : ''" @click="syncNotion">{{ syncing ? '同步中...' : '同步 Notion' }}</button>
         <button class="btn btn-primary" @click="openForm(null)">+ 记一笔</button>
       </div>
     </div>
 
-    <div class="date-bar">
+    <div class="search-bar">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input v-model="keyword" type="search" class="search-input" placeholder="搜索所有记录的标题" aria-label="搜索记录标题" />
+      <button v-if="isSearching" class="search-clear" @click="clearKeyword" aria-label="清空搜索">×</button>
+    </div>
+
+    <div v-if="!isSearching" class="date-bar">
       <button class="date-arrow" @click="shiftDate(-1)" aria-label="前一天">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
       </button>
@@ -149,7 +177,8 @@ onMounted(() => {
       <span v-if="isToday" class="date-tag">今天</span>
     </div>
 
-    <div class="hint">写复盘时，这天的记录会自动加到「完成事项」里，改完再保存。点「同步 Notion」会把当天笔记里的小标题拉成记录，重复点不会重复写入。</div>
+    <div v-if="isSearching" class="hint">只按标题搜索，共 {{ logs.length }} 条结果。清空搜索框恢复按日期查看。</div>
+    <div v-else class="hint">写复盘时，这天的记录会自动加到「完成事项」里，改完再保存。点「同步 Notion」会把当天笔记里的小标题拉成记录，重复点不会重复写入。</div>
     <div v-if="syncMsg" class="sync-msg" :class="{ failed: syncFailed }">{{ syncMsg }}</div>
 
     <div v-if="showForm" class="card form-card">
@@ -179,11 +208,11 @@ onMounted(() => {
 
     <div v-if="loadError" class="load-error">{{ loadError }}</div>
     <div v-if="loading" class="loading">加载中...</div>
-    <div v-else-if="logs.length === 0" class="empty">这天还没有记录，点「记一笔」写一条吧。</div>
+    <div v-else-if="logs.length === 0" class="empty">{{ isSearching ? '没找到标题匹配的记录' : '这天还没有记录，点「记一笔」写一条吧。' }}</div>
 
     <div v-for="log in logs" :key="log.id" class="card log-card">
       <div class="log-top">
-        <div class="log-time">{{ fmtTime(log.logged_at) }}</div>
+        <div class="log-time">{{ isSearching ? `${log.log_date} · ${fmtTime(log.logged_at)}` : fmtTime(log.logged_at) }}</div>
         <div class="row-actions">
           <button class="btn btn-sm" @click="openForm(log)">编辑</button>
           <button class="btn btn-sm btn-danger" @click="remove(log)">删</button>
@@ -225,6 +254,24 @@ onMounted(() => {
   flex-shrink: 0; font-size: 11px; font-weight: 600;
   color: var(--primary); background: var(--primary-soft);
   padding: 4px 9px; border-radius: 9px;
+}
+.search-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 12px;
+}
+.search-icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-soft); }
+.search-input {
+  flex: 1; min-width: 0;
+  border: 1px solid var(--separator); border-radius: 10px;
+  padding: 8px 11px; font-size: 14px;
+  background: var(--surface); color: var(--text); outline: none;
+}
+.search-input:focus { border-color: var(--primary); background: #fff; }
+.search-input::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface-2); color: var(--text-soft);
+  font-size: 19px; line-height: 1;
 }
 .hint {
   font-size: 12px; color: var(--text-soft); line-height: 1.5;
