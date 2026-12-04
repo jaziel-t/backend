@@ -25,6 +25,7 @@ const addingBusy = ref(false)
 
 // 手动排期：点时间段从项目/学习任务里挑
 const pickerSlot = ref(null) // null 表示关闭，否则 morning/afternoon/evening
+const activeSlot = ref(null) // 当前选中的时间段标签，弹窗关闭后仍保留高亮
 const pickerLoading = ref(false)
 const pickerError = ref('')
 const pickerBusy = ref(false)
@@ -142,6 +143,7 @@ async function addTask() {
 // ---------- 手动排期：点时间段弹出候选 ----------
 async function openPicker(slot) {
   if (drag.value || pickerBusy.value) return
+  activeSlot.value = slot
   pickerSlot.value = slot
   pickerError.value = ''
   manualTitle.value = ''
@@ -363,7 +365,7 @@ onMounted(load)
         @keydown.enter.prevent="openPicker(s.key)"
         @keydown.space.prevent="openPicker(s.key)"
       >
-        <div class="slot-label">
+        <div class="slot-label" :class="{ selected: activeSlot === s.key }">
           <span class="slot-icon" v-html="`<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>${s.icon}</svg>`"></span>
           {{ s.label }}
         </div>
@@ -546,13 +548,22 @@ onMounted(load)
 .sched-error { font-size: 12px; color: var(--danger); margin-bottom: 10px; }
 .sched-loading { font-size: 13px; color: var(--text-soft); padding: 12px 0; text-align: center; }
 
-.slot-block { margin-bottom: 12px; cursor: pointer; border-radius: 12px; transition: background 0.14s; }
-.slot-block:hover { background: rgba(24, 24, 27, 0.025); }
+.slot-block { margin-bottom: 12px; }
 .slot-block:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .slot-label {
-  display: flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 600; color: var(--text-soft);
   margin-bottom: 7px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: background var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), color var(--dur-2) ease, border-color var(--dur-2) ease;
+}
+.slot-label.selected {
+  background: var(--btn-bg);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: var(--btn-shadow);
 }
 .slot-icon { width: 14px; height: 14px; display: inline-flex; }
 .slot-icon :deep(svg) { width: 14px; height: 14px; }
