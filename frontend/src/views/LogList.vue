@@ -14,6 +14,7 @@ function localTimeKey(d) {
 
 const selectedDate = ref(localDateKey(new Date()))
 const keyword = ref('')
+const view = ref('date') // date = 按日期查看，all = 全部记录
 const logs = ref([])
 const loading = ref(true)
 const loadError = ref('')
@@ -25,17 +26,52 @@ const syncFailed = ref(false)
 
 const form = ref({ title: '', description: '', log_date: localDateKey(new Date()), log_time: localTimeKey(new Date()) })
 const showForm = ref(false)
+
+// 预览详情窗：点击卡片打开，窗内可直接编辑
+const preview = ref(null)
+const previewEditing = ref(false)
+const previewForm = ref({ title: '', description: '', log_date: '', log_time: '' })
+
 const isToday = computed(() => selectedDate.value === localDateKey(new Date()))
 const isSearching = computed(() => keyword.value.trim().length > 0)
+const isAll = computed(() => view.value === 'all')
+
+// 全部模式下按日期分组（后端已按日期倒序返回）
+const groupedLogs = computed(() => {
+  const groups = []
+  for (const log of logs.value) {
+    let group = groups.find((g) => g.date === log.log_date)
+    if (!group) {
+      group = { date: log.log_date, items: [] }
+      groups.push(group)
+    }
+    group.items.push(log)
+  }
+  return groups
+})
+
+// 统一渲染分组：全部模式按日期分组，其余模式单组
+const displayGroups = computed(() => {
+  if (isAll.value) return groupedLogs.value
+  if (isSearching.value) return [{ date: null, items: logs.value }]
+  return [{ date: selectedDate.value, items: logs.value }]
+})
+
 let searchTimer = null
 
 async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const params = isSearching.value
-      ? { search: keyword.value.trim() }
-      : { log_date: selectedDate.value }
+    let params
+    if (isSearching.value) {
+      params = { search: keyword.value.trim() }
+    } else if (isAll.value) {
+      // 跨全库取，起始日期给个足够早的值
+      params = { start_date: '1970-01-01' }
+    } else {
+      params = { log_date: selectedDate.value }
+    }
     const { data } = await api.get('/logs', { params })
     logs.value = data
   } catch {
@@ -43,6 +79,14 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function switchView(v) {
+  if (view.value === v) return
+  view.value = v
+  keyword.value = ''
+  if (searchTimer) clearTimeout(searchTimer)
+  load()
 }
 
 function clearKeyword() {
@@ -83,18 +127,21 @@ function fmtTime(value) {
   return localTimeKey(new Date(value))
 }
 
+function payloadFrom(f) {
+  return {
+    title: f.title.trim(),
+    description: f.description.trim() || null,
+    log_date: f.log_date,
+    logged_at: new Date(`${f.log_date}T${f.log_time}:00`).toISOString(),
+  }
+}
+
 async function save() {
-  const title = form.value.title.trim()
-  if (!title || saving.value) return
+  if (!form.value.title.trim() || saving.value) return
   saving.value = true
   loadError.value = ''
   try {
-    const payload = {
-      title,
-      description: form.value.description.trim() || null,
-      log_date: form.value.log_date,
-      logged_at: new Date(`${form.value.log_date}T${form.value.log_time}:00`).toISOString(),
-    }
+    const payload = payloadFrom(form.value)
     if (editingId.value) {
       await api.put(`/logs/${editingId.value}`, payload)
     } else {
@@ -107,6 +154,51 @@ async function save() {
     loadError.value = '保存失败，稍后再试'
   } finally {
     saving.value = false
+  }
+}
+
+// ---------- 预览详情窗 ----------
+function openPreview(log) {
+  preview.value = log
+  previewEditing.value = false
+  previewForm.value = {
+    title: log.title,
+    description: log.description || '',
+    log_date: log.log_date,
+    log_time: fmtTime(log.logged_at),
+  }
+}
+
+function closePreview() {
+  if (saving.value) return
+  preview.value = null
+  previewEditing.value = false
+}
+
+async function savePreview() {
+  if (!previewForm.value.title.trim() || saving.value) return
+  saving.value = true
+  try {
+    await api.put(`/logs/${preview.value.id}`, payloadFrom(previewForm.value))
+    preview.value = null
+    previewEditing.value = false
+    await load()
+  } catch {
+    loadError.value = '保存失败，稍后再试'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removePreview() {
+  if (!preview.value || !confirm(`删除「${preview.value.title}」？`)) return
+  try {
+    await api.delete(`/logs/${preview.value.id}`)
+    preview.value = null
+    previewEditing.value = false
+    await load()
+  } catch {
+    loadError.value = '删除失败，稍后再试'
   }
 }
 
@@ -160,13 +252,18 @@ onMounted(() => {
       </div>
     </div>
 
+    <div class="view-switch segmented">
+      <button :class="{ active: view === 'date' }" @click="switchView('date')">按日期</button>
+      <button :class="{ active: view === 'all' }" @click="switchView('all')">全部记录</button>
+    </div>
+
     <div class="search-bar">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input v-model="keyword" type="search" class="search-input" placeholder="搜索所有记录的标题" aria-label="搜索记录标题" />
       <button v-if="isSearching" class="search-clear" @click="clearKeyword" aria-label="清空搜索">×</button>
     </div>
 
-    <div v-if="!isSearching" class="date-bar">
+    <div v-if="!isSearching && !isAll" class="date-bar">
       <button class="date-arrow" @click="shiftDate(-1)" aria-label="前一天">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
       </button>
@@ -177,7 +274,8 @@ onMounted(() => {
       <span v-if="isToday" class="date-tag">今天</span>
     </div>
 
-    <div v-if="isSearching" class="hint">只按标题搜索，共 {{ logs.length }} 条结果。清空搜索框恢复按日期查看。</div>
+    <div v-if="isSearching" class="hint">只按标题搜索，共 {{ logs.length }} 条结果。清空搜索框恢复原来的查看方式。</div>
+    <div v-else-if="isAll" class="hint">全部 {{ logs.length }} 条记录，按日期分组。点任意一条可查看详情并编辑。</div>
     <div v-else class="hint">写复盘时，这天的记录会自动加到「完成事项」里，改完再保存。点「同步 Notion」会把当天笔记里的小标题拉成记录，重复点不会重复写入。</div>
     <div v-if="syncMsg" class="sync-msg" :class="{ failed: syncFailed }">{{ syncMsg }}</div>
 
@@ -208,25 +306,94 @@ onMounted(() => {
 
     <div v-if="loadError" class="load-error">{{ loadError }}</div>
     <div v-if="loading" class="loading">加载中...</div>
-    <div v-else-if="logs.length === 0" class="empty">{{ isSearching ? '没找到标题匹配的记录' : '这天还没有记录，点「记一笔」写一条吧。' }}</div>
+    <div v-else-if="logs.length === 0" class="empty">{{ isSearching ? '没找到标题匹配的记录' : isAll ? '还没有任何记录，点「记一笔」写一条吧。' : '这天还没有记录，点「记一笔」写一条吧。' }}</div>
 
-    <div v-for="log in logs" :key="log.id" class="card log-card">
-      <div class="log-top">
-        <div class="log-time">{{ isSearching ? `${log.log_date} · ${fmtTime(log.logged_at)}` : fmtTime(log.logged_at) }}</div>
-        <div class="row-actions">
-          <button class="text-action" @click="openForm(log)">编辑</button>
-          <button class="text-action danger" @click="remove(log)">删</button>
+    <div v-for="group in displayGroups" :key="group.date || 'search'" class="log-group">
+      <div v-if="group.date" class="group-date">{{ group.date }}<span v-if="group.date === localDateKey(new Date())" class="date-tag">今天</span></div>
+      <div
+        v-for="log in group.items"
+        :key="log.id"
+        class="card log-card clickable"
+        role="button"
+        tabindex="0"
+        @click="openPreview(log)"
+        @keydown.enter.prevent="openPreview(log)"
+      >
+        <div class="log-top">
+          <div class="log-time">{{ group.date ? fmtTime(log.logged_at) : `${log.log_date} · ${fmtTime(log.logged_at)}` }}</div>
+          <div class="row-actions">
+            <button class="text-action" @click.stop="openForm(log)">编辑</button>
+            <button class="text-action danger" @click.stop="remove(log)">删</button>
+          </div>
         </div>
+        <div class="log-title">{{ log.title }}</div>
+        <div v-if="log.description" class="log-desc">{{ log.description }}</div>
       </div>
-      <div class="log-title">{{ log.title }}</div>
-      <div v-if="log.description" class="log-desc">{{ log.description }}</div>
     </div>
+
+    <!-- 预览详情窗：点卡片打开，窗内直接编辑 -->
+    <Teleport to="body">
+      <transition name="modal">
+        <div v-if="preview" class="modal-mask" @click.self="closePreview">
+          <div class="modal-sheet dialog" role="dialog" aria-modal="true" aria-label="记录详情">
+            <div class="modal-head">
+              <div class="modal-title">{{ previewEditing ? '编辑记录' : '记录详情' }}</div>
+              <button class="modal-close" @click="closePreview" aria-label="关闭">×</button>
+            </div>
+            <div class="modal-body">
+              <template v-if="!previewEditing">
+                <div class="pv-date">{{ preview.log_date }} · {{ fmtTime(preview.logged_at) }}</div>
+                <div class="pv-title">{{ preview.title }}</div>
+                <div v-if="preview.description" class="pv-desc">{{ preview.description }}</div>
+                <div v-else class="pv-empty">（没有描述）</div>
+              </template>
+              <template v-else>
+                <div class="field">
+                  <label>标题 *</label>
+                  <input v-model="previewForm.title" placeholder="标题" />
+                </div>
+                <div class="field">
+                  <label>描述</label>
+                  <textarea v-model="previewForm.description" rows="5" placeholder="做了什么、结果怎么样（可不填）"></textarea>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>日期</label>
+                    <input v-model="previewForm.log_date" type="date" />
+                  </div>
+                  <div class="field">
+                    <label>时间</label>
+                    <input v-model="previewForm.log_time" type="time" />
+                  </div>
+                </div>
+              </template>
+            </div>
+            <div class="modal-foot">
+              <template v-if="!previewEditing">
+                <button class="text-action danger" @click="removePreview">删除</button>
+                <span class="foot-spacer"></span>
+                <button class="btn" @click="closePreview">关闭</button>
+                <button class="btn btn-primary" @click="previewEditing = true">编辑</button>
+              </template>
+              <template v-else>
+                <button class="btn" @click="previewEditing = false">取消</button>
+                <button class="btn btn-primary" :disabled="!previewForm.title.trim() || saving" @click="savePreview">{{ saving ? '保存中...' : '保存' }}</button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 </template>
 
 <style scoped>
 .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .header-actions .btn:disabled { opacity: 0.6; }
+.view-switch {
+  display: flex; width: max-content; max-width: 100%;
+  margin-bottom: 12px; overflow-x: auto;
+}
 .sync-msg {
   font-size: 12px; line-height: 1.5; margin: -6px 0 14px;
   color: var(--success); background: var(--success-soft);
@@ -284,12 +451,70 @@ onMounted(() => {
 .load-error { font-size: 12px; color: var(--danger); margin-bottom: 10px; }
 .row-actions { display: flex; gap: 5px; flex-shrink: 0; }
 .log-card { padding: 14px 16px; }
+.log-card.clickable { cursor: pointer; transition: box-shadow 0.14s, transform 0.14s; }
+.log-card.clickable:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+.log-card.clickable:active { transform: translateY(0); }
 .log-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .log-time { font-size: 12px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
 .log-title { font-size: 16px; font-weight: 600; margin-top: 7px; line-height: 1.4; }
 .log-desc { font-size: 13px; color: var(--text-soft); margin-top: 6px; white-space: pre-wrap; line-height: 1.6; }
 
+/* 全部记录：按日期分组 */
+.log-group { margin-bottom: 18px; }
+.group-date {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 700; color: var(--text-soft);
+  margin-bottom: 9px; padding-left: 2px;
+}
+.group-date .date-tag { font-size: 10px; }
+
+/* 预览详情窗 */
+.modal-mask {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--mask);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-sheet {
+  width: min(480px, calc(100vw - 32px));
+  max-height: 84vh; overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column;
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 0.5px solid var(--separator);
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.modal-close {
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--btn-bg); color: var(--text-soft);
+  border: 1px solid var(--border); box-shadow: var(--btn-shadow);
+  font-size: 20px; line-height: 1;
+}
+.modal-body { padding: 16px 18px; }
+.pv-date { font-size: 12px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.pv-title { font-size: 18px; font-weight: 700; margin-top: 8px; line-height: 1.4; }
+.pv-desc { font-size: 14px; color: var(--text); margin-top: 12px; white-space: pre-wrap; line-height: 1.7; }
+.pv-empty { font-size: 13px; color: var(--text-faint); margin-top: 12px; }
+.modal-foot {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
+  border-top: 0.5px solid var(--separator);
+}
+.foot-spacer { flex: 1; }
+.modal-enter-active, .modal-leave-active { transition: opacity 0.18s ease; }
+.modal-enter-active .modal-sheet, .modal-leave-active .modal-sheet { transition: transform 0.18s var(--ease); }
+.modal-enter-from, .modal-leave-to { opacity: 0; }
+.modal-enter-from .modal-sheet, .modal-leave-to .modal-sheet { transform: translateY(12px) scale(0.98); }
+
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
+  .modal-mask { align-items: flex-end; }
+  .modal-sheet { width: 100%; max-height: 82vh; border-radius: 20px 20px 0 0; }
 }
 </style>

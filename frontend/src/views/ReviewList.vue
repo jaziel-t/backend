@@ -46,7 +46,7 @@ function changeFilter(f) {
 
     <div v-if="loading" class="loading">加载中...</div>
     <div v-else-if="reviews.length === 0" class="empty">还没有复盘记录，点右上角写一篇吧。</div>
-    <ReviewCard v-for="r in reviews" :key="r.id" :review="r" />
+    <ReviewCard v-for="r in reviews" :key="r.id" :review="r" @changed="load" />
   </div>
 </template>
 
