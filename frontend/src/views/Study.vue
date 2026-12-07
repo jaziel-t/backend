@@ -259,8 +259,8 @@ onMounted(() => {
               </div>
             </div>
             <div class="row-actions">
-              <button class="btn btn-sm" @click="openTask(t)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="remove('tasks', t.id)">删</button>
+              <button class="text-action" @click="openTask(t)">编辑</button>
+              <button class="text-action danger" @click="remove('tasks', t.id)">删</button>
             </div>
           </div>
         </div>
@@ -308,8 +308,8 @@ onMounted(() => {
               </div>
             </div>
             <div class="row-actions">
-              <button class="btn btn-sm" @click="openNote(n)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="remove('notes', n.id)">删</button>
+              <button class="text-action" @click="openNote(n)">编辑</button>
+              <button class="text-action danger" @click="remove('notes', n.id)">删</button>
             </div>
           </div>
           <div v-if="n.tags" class="note-tags">
@@ -367,8 +367,8 @@ onMounted(() => {
               <div class="skill-level">Lv {{ s.level }} / {{ s.target_level }}</div>
             </div>
             <div class="row-actions">
-              <button class="btn btn-sm" @click="openSkill(s)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="remove('skills', s.id)">删</button>
+              <button class="text-action" @click="openSkill(s)">编辑</button>
+              <button class="text-action danger" @click="remove('skills', s.id)">删</button>
             </div>
           </div>
           <div class="skill-tags" v-if="s.category"><span class="tag tag-gray">{{ s.category }}</span></div>
@@ -457,8 +457,8 @@ onMounted(() => {
               <div class="ci-dur">{{ c.duration }} 分钟</div>
             </div>
             <div class="row-actions">
-              <button class="btn btn-sm" @click="openCheckin(c)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="remove('checkins', c.id)">删</button>
+              <button class="text-action" @click="openCheckin(c)">编辑</button>
+              <button class="text-action danger" @click="remove('checkins', c.id)">删</button>
             </div>
           </div>
           <div v-if="linkedNames(c).length" class="ci-links">

@@ -287,6 +287,37 @@ select {
   border-radius: var(--radius-xs);
 }
 
+/* 轻量文字操作按钮：列表/卡片上的编辑、删除。
+   透明底 + 细字，悬停才浮出浅底，比实体小方块干净。 */
+.text-action {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: none;
+  transition: color var(--dur-2) ease, background var(--dur-2) ease;
+}
+.text-action:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+.text-action:active {
+  background: var(--hover-bg-strong);
+  color: var(--text);
+}
+.text-action.danger {
+  color: var(--danger);
+}
+.text-action.danger:hover,
+.text-action.danger:active {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* 表单 */
 .field {
   margin-bottom: 16px;

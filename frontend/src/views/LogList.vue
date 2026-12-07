@@ -214,8 +214,8 @@ onMounted(() => {
       <div class="log-top">
         <div class="log-time">{{ isSearching ? `${log.log_date} · ${fmtTime(log.logged_at)}` : fmtTime(log.logged_at) }}</div>
         <div class="row-actions">
-          <button class="btn btn-sm" @click="openForm(log)">编辑</button>
-          <button class="btn btn-sm btn-danger" @click="remove(log)">删</button>
+          <button class="text-action" @click="openForm(log)">编辑</button>
+          <button class="text-action danger" @click="remove(log)">删</button>
         </div>
       </div>
       <div class="log-title">{{ log.title }}</div>

@@ -70,7 +70,7 @@ onMounted(load)
           </router-link>
           <h1 class="page-title">{{ project.name }}</h1>
         </div>
-        <button class="btn btn-sm btn-danger" @click="removeProject">删除</button>
+        <button class="text-action danger" @click="removeProject">删除</button>
       </div>
 
       <div class="card progress-card">

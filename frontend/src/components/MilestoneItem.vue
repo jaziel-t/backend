@@ -54,8 +54,8 @@ async function remove() {
           <div v-if="milestone.description" class="md-body m-desc" v-html="md.render(milestone.description || '')"></div>
         </div>
         <div class="m-actions">
-          <button class="btn btn-sm" @click="editing = true">编辑</button>
-          <button class="btn btn-sm btn-danger" @click="remove">删</button>
+          <button class="text-action" @click="editing = true">编辑</button>
+          <button class="text-action danger" @click="remove">删</button>
         </div>
       </template>
     </div>

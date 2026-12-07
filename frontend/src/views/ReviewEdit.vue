@@ -246,7 +246,7 @@ async function remove() {
 
       <div class="form-actions">
         <button class="btn" @click="router.push('/reviews')">{{ saved ? '完成' : '取消' }}</button>
-        <button v-if="isEdit" class="btn btn-danger" @click="remove">删除</button>
+        <button v-if="isEdit" class="text-action danger" @click="remove">删除</button>
         <button v-if="!saved" class="btn btn-primary" @click="save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
       </div>
     </div>
