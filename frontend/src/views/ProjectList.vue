@@ -157,8 +157,8 @@ onMounted(() => {
       <div class="card-top">
         <router-link :to="`/projects/${p.id}`" class="project-name">{{ p.name }}</router-link>
         <div class="card-actions">
-          <button class="btn btn-sm" @click="openEdit(p)">编辑</button>
-          <button class="btn btn-sm btn-danger" @click="remove(p)">删除</button>
+          <button class="card-action" @click="openEdit(p)">编辑</button>
+          <button class="card-action danger" @click="remove(p)">删除</button>
         </div>
       </div>
       <div class="tags">
@@ -232,6 +232,43 @@ onMounted(() => {
 
 .card-actions {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 卡片左上角操作：轻量文字按钮，去掉方块和阴影，悬停才浮出浅底 */
+.card-action {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: none;
+  transition: color var(--dur-2) ease, background var(--dur-2) ease;
+}
+.card-action:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+  box-shadow: none;
+  transform: none;
+}
+.card-action:active {
+  background: var(--hover-bg-strong);
+  color: var(--text);
+  box-shadow: none;
+  transform: none;
+}
+.card-action.danger {
+  color: var(--danger);
+}
+.card-action.danger:hover,
+.card-action.danger:active {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .tags {
