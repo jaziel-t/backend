@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import StudyTask, Checkin
+from models import StudyTask, Checkin, Schedule, WeeklyGoal
 from schemas import (
     StudyTaskCreate, StudyTaskUpdate, StudyTaskOut,
     CheckinCreate, CheckinUpdate, CheckinOut,
@@ -55,8 +55,14 @@ def delete_task(item_id: str, db: Session = Depends(get_db)):
     task = db.query(StudyTask).filter(StudyTask.id == item_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="学习任务不存在")
-    # 断开打卡里的关联，避免留下指向已删除记录的悬空 ID
+    # 这几处靠字符串 ID 关联，没有外键兜底，删除时一并清掉避免悬空引用
     db.query(Checkin).filter(Checkin.task_id == item_id).update({Checkin.task_id: None}, synchronize_session=False)
+    db.query(Schedule).filter(
+        Schedule.source_type == "study_task", Schedule.source_id == item_id
+    ).delete(synchronize_session=False)
+    db.query(WeeklyGoal).filter(
+        WeeklyGoal.source_type == "study_task", WeeklyGoal.source_id == item_id
+    ).delete(synchronize_session=False)
     db.delete(task)
     db.commit()
 

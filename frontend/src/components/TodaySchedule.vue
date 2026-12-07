@@ -150,16 +150,21 @@ async function openPicker(slot) {
   candidates.value = { projects: [], tasks: [] }
   pickerLoading.value = true
   try {
-    const [p, t] = await Promise.all([
+    const [p, t, c] = await Promise.all([
       api.get('/projects'),
       api.get('/study/tasks'), // 后端只支持单值精确过滤，拉全量本地筛
+      api.get('/study/checkins', { params: { limit: 200 } }),
     ])
+    // 今天已打卡的任务不算今日待办，不该再排进计划
+    const checkedTaskIds = new Set(
+      c.data.filter((x) => x.checkin_date === today && x.task_id).map((x) => x.task_id),
+    )
     candidates.value = {
       projects: p.data.filter(
         (x) => PICKABLE_PROJECT_STATUS.includes(x.status) && !isAlreadyScheduled('project', x),
       ),
       tasks: t.data.filter(
-        (x) => x.status !== '完成' && !isAlreadyScheduled('task', x),
+        (x) => x.status !== '完成' && !isAlreadyScheduled('task', x) && !checkedTaskIds.has(x.id),
       ),
     }
   } catch {
@@ -195,8 +200,9 @@ async function pickCandidate(kind, item) {
     emit('changed')
     markDataChanged()
     pickerSlot.value = null
-  } catch {
-    pickerError.value = '添加失败，稍后再试'
+  } catch (e) {
+    const detail = e.response?.data?.detail
+    pickerError.value = typeof detail === 'string' ? detail : '添加失败，稍后再试'
   } finally {
     pickerBusy.value = false
   }
@@ -476,7 +482,7 @@ onMounted(load)
                   <span class="picker-item-name">{{ t.title }}</span>
                   <span class="picker-badge">学习</span>
                 </button>
-                <div v-if="!candidates.tasks.length" class="picker-empty">没有可排的学习任务（今天已排完或不满足条件）</div>
+                <div v-if="!candidates.tasks.length" class="picker-empty">没有可排的学习任务（已完成、今天已排或今天已打卡）</div>
               </div>
             </template>
           </div>

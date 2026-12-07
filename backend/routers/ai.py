@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Project, Milestone, StudyTask, Review, Schedule, AiSetting
+from models import Project, Milestone, StudyTask, Review, Schedule, Checkin, AiSetting
 from schemas import (
     ChatRequest, ChatResponse, DraftItem, ApplyRequest, ApplyResponse, ApplyResult,
     ReviewDraftRequest, AiSettingOut, AiSettingUpdate, NextStepsRequest,
@@ -276,6 +276,13 @@ def apply(data: ApplyRequest, db: Session = Depends(get_db)):
                     .first()
                 )
                 if duplicate:
+                    skipped += 1
+                    continue
+                # 学习任务当天已打卡就不再排期，和手动排期保持同一规则
+                if obj_data["source_type"] == "study_task" and db.query(Checkin).filter(
+                    Checkin.checkin_date == obj_data["schedule_date"],
+                    Checkin.task_id == obj_data["source_id"],
+                ).first():
                     skipped += 1
                     continue
             obj = model_cls(**obj_data)

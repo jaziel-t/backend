@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
-from models import Project
+from models import Project, Schedule, WeeklyGoal, Review
 from schemas import ProjectCreate, ProjectUpdate, ProjectOut, ProjectDetail
 
 router = APIRouter(prefix="/api/projects", tags=["项目"])
@@ -57,5 +57,15 @@ def delete_project(project_id: str, db: Session = Depends(get_db)):
     project = db.query(Project).filter(Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="项目不存在")
+    # 这几处靠字符串 ID 关联，没有外键兜底，删除时一并清掉避免悬空引用
+    db.query(Schedule).filter(
+        Schedule.source_type == "project", Schedule.source_id == project_id
+    ).delete(synchronize_session=False)
+    db.query(WeeklyGoal).filter(
+        WeeklyGoal.source_type == "project", WeeklyGoal.source_id == project_id
+    ).delete(synchronize_session=False)
+    db.query(Review).filter(Review.project_id == project_id).update(
+        {Review.project_id: None}, synchronize_session=False
+    )
     db.delete(project)
     db.commit()

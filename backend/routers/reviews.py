@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Review
+from models import Review, Project
 from schemas import ReviewCreate, ReviewUpdate, ReviewOut
 
 router = APIRouter(prefix="/api/reviews", tags=["复盘"])
@@ -27,8 +27,14 @@ def get_review(review_id: str, db: Session = Depends(get_db)):
     return review
 
 
+def _validate_project(db: Session, project_id):
+    if project_id and not db.query(Project).filter(Project.id == project_id).first():
+        raise HTTPException(status_code=422, detail="关联的项目不存在")
+
+
 @router.post("", response_model=ReviewOut, status_code=201)
 def create_review(data: ReviewCreate, db: Session = Depends(get_db)):
+    _validate_project(db, data.project_id)
     review = Review(**data.model_dump())
     db.add(review)
     db.commit()
@@ -41,7 +47,10 @@ def update_review(review_id: str, data: ReviewUpdate, db: Session = Depends(get_
     review = db.query(Review).filter(Review.id == review_id).first()
     if not review:
         raise HTTPException(status_code=404, detail="复盘不存在")
-    for key, value in data.model_dump(exclude_unset=True).items():
+    payload = data.model_dump(exclude_unset=True)
+    if "project_id" in payload:
+        _validate_project(db, payload["project_id"])
+    for key, value in payload.items():
         setattr(review, key, value)
     db.commit()
     db.refresh(review)

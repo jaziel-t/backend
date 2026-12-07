@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import InstantLog
+from models import InstantLog, NotionSyncState
 from schemas import (
     InstantLogCreate, InstantLogUpdate, InstantLogOut,
 )
@@ -66,5 +66,7 @@ def delete_log(item_id: str, db: Session = Depends(get_db)):
     item = db.query(InstantLog).filter(InstantLog.id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="即时记录不存在")
+    # 清掉 Notion 同步标记，否则这条以后会被当成「已同步」永远跳过后不再写入
+    db.query(NotionSyncState).filter(NotionSyncState.log_id == item_id).delete(synchronize_session=False)
     db.delete(item)
     db.commit()

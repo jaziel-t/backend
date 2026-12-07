@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import WeeklyGoal
+from models import WeeklyGoal, Project, StudyTask
 from schemas import (
     WeeklyGoalCreate, WeeklyGoalUpdate, WeeklyGoalOut,
 )
@@ -32,10 +32,19 @@ def list_goals(
     )
 
 
+def _validate_source(db: Session, source_type: str, source_id):
+    if not source_id:
+        return
+    model = Project if source_type == "project" else StudyTask
+    if not db.query(model).filter(model.id == source_id).first():
+        raise HTTPException(status_code=422, detail="关联的项目或学习任务不存在")
+
+
 @router.post("", response_model=WeeklyGoalOut, status_code=201)
 def create_goal(data: WeeklyGoalCreate, db: Session = Depends(get_db)):
     if data.source_type not in VALID_SOURCES:
         raise HTTPException(status_code=422, detail="目标来源只能是 project / study_task")
+    _validate_source(db, data.source_type, data.source_id)
     item = WeeklyGoal(**data.model_dump())
     db.add(item)
     db.commit()

@@ -49,18 +49,29 @@ def _validate_source(db: Session, source_type: str, source_id):
         raise HTTPException(status_code=422, detail="关联的项目或学习任务不存在")
 
 
-def _find_duplicate(db: Session, schedule_date: date, source_type: str, source_id):
+def _find_duplicate(db: Session, schedule_date: date, source_type: str, source_id, exclude_id=None):
     """同一天同一业务实体只能排一次；临时任务和 AI 草稿不算。"""
     if not source_id or source_type not in ("project", "study_task"):
         return None
+    query = db.query(Schedule).filter(
+        Schedule.schedule_date == schedule_date,
+        Schedule.source_type == source_type,
+        Schedule.source_id == source_id,
+    )
+    if exclude_id:
+        query = query.filter(Schedule.id != exclude_id)
+    return query.first()
+
+
+def _checked_in_on(db: Session, checkin_date: date, task_id):
+    """某学习任务在指定日期是否已有打卡。"""
+    if not task_id:
+        return False
     return (
-        db.query(Schedule)
-        .filter(
-            Schedule.schedule_date == schedule_date,
-            Schedule.source_type == source_type,
-            Schedule.source_id == source_id,
-        )
+        db.query(Checkin)
+        .filter(Checkin.checkin_date == checkin_date, Checkin.task_id == task_id)
         .first()
+        is not None
     )
 
 
@@ -91,6 +102,10 @@ def create_schedule(data: ScheduleCreate, db: Session = Depends(get_db)):
         out = ScheduleCreatedOut.model_validate(duplicate)
         out.duplicate = True
         return out
+
+    # 学习任务当天已打卡就算今天完成了，不该再排进当天计划
+    if payload["source_type"] == "study_task" and _checked_in_on(db, payload["schedule_date"], payload["source_id"]):
+        raise HTTPException(status_code=409, detail="这个学习任务今天已经打卡了，不用再排进今日计划")
 
     item = Schedule(**payload)
     db.add(item)
@@ -172,6 +187,15 @@ def update_schedule(item_id: str, data: ScheduleUpdate, db: Session = Depends(ge
     if "source_id" in payload:
         payload["source_id"] = _normalize_uuid(payload["source_id"])
         _validate_source(db, payload.get("source_type", item.source_type), payload["source_id"])
+
+    next_date = payload.get("schedule_date", item.schedule_date)
+    next_type = payload.get("source_type", item.source_type)
+    next_id = payload.get("source_id", item.source_id)
+    if _find_duplicate(db, next_date, next_type, next_id, exclude_id=item_id):
+        raise HTTPException(status_code=409, detail="当天已经有这条任务的排期了")
+    if next_type == "study_task" and _checked_in_on(db, next_date, next_id):
+        raise HTTPException(status_code=409, detail="这个学习任务当天已经打卡了，不用再排进计划")
+
     for key, value in payload.items():
         setattr(item, key, value)
     db.commit()
@@ -184,6 +208,18 @@ def delete_schedule(item_id: str, db: Session = Depends(get_db)):
     item = db.query(Schedule).filter(Schedule.id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="排期不存在")
+    # 学习任务排期打钩会生成当日打卡，删除排期要一并撤销，避免排期没了打卡还在
+    if item.source_type == "study_task" and item.source_id:
+        checkin = (
+            db.query(Checkin)
+            .filter(
+                Checkin.checkin_date == item.schedule_date,
+                Checkin.task_id == item.source_id,
+            )
+            .first()
+        )
+        if checkin:
+            db.delete(checkin)
     db.delete(item)
     db.commit()
 
