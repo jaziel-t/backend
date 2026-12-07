@@ -132,70 +132,12 @@ class StudyTaskOut(ORMBase, StudyTaskBase):
     updated_at: datetime
 
 
-class StudyNoteBase(BaseModel):
-    title: str
-    source: Optional[str] = None
-    category: Optional[str] = None
-    content: Optional[str] = None
-    tags: Optional[str] = None
-
-
-class StudyNoteCreate(StudyNoteBase):
-    pass
-
-
-class StudyNoteUpdate(BaseModel):
-    title: Optional[str] = None
-    source: Optional[str] = None
-    category: Optional[str] = None
-    content: Optional[str] = None
-    tags: Optional[str] = None
-
-
-class StudyNoteOut(ORMBase, StudyNoteBase):
-    id: str
-    created_at: datetime
-    updated_at: datetime
-
-
-class SkillBase(BaseModel):
-    name: str
-    category: Optional[str] = None
-    level: int = 1
-    target_level: int = 5
-    progress: int = 0
-    description: Optional[str] = None
-    sort_order: int = 0
-
-
-class SkillCreate(SkillBase):
-    pass
-
-
-class SkillUpdate(BaseModel):
-    name: Optional[str] = None
-    category: Optional[str] = None
-    level: Optional[int] = None
-    target_level: Optional[int] = None
-    progress: Optional[int] = None
-    description: Optional[str] = None
-    sort_order: Optional[int] = None
-
-
-class SkillOut(ORMBase, SkillBase):
-    id: str
-    created_at: datetime
-    updated_at: datetime
-
-
 class CheckinBase(BaseModel):
     checkin_date: date
     duration: int = 0
     content: Optional[str] = None
     mood: Optional[str] = None
     task_id: Optional[str] = None
-    note_id: Optional[str] = None
-    skill_id: Optional[str] = None
 
 
 class CheckinCreate(CheckinBase):
@@ -208,8 +150,6 @@ class CheckinUpdate(BaseModel):
     content: Optional[str] = None
     mood: Optional[str] = None
     task_id: Optional[str] = None
-    note_id: Optional[str] = None
-    skill_id: Optional[str] = None
 
 
 class CheckinOut(ORMBase, CheckinBase):

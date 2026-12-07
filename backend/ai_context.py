@@ -31,7 +31,7 @@ SYSTEM_PROMPT = """你是一个个人效率与学习规划助手，服务于一�
 }}
 
 drafts 里的硬规则，违反会导致程序报错：
-- kind 只能是这六个之一：project、milestone、study_task、skill、note、schedule_item
+- kind 只能是这四个之一：project、milestone、study_task、schedule_item；另外复盘意图下可以用 note 承载正文（见下面 review 规则）
 - action 固定为 "create"，不要出现 update 或 delete
 - payload 的字段必须严格按下面给的 schema，不要发明字段，不要漏必填字段
 - 日期格式 YYYY-MM-DD，不能早于今天
@@ -42,16 +42,15 @@ drafts 里的硬规则，违反会导致程序报错：
 - project: {{"name": 字符串必填, "description": 字符串可选, "status": "规划中", "priority": "高中低之一", "start_date": 日期或null, "target_date": 日期或null}}
 - milestone: {{"title": 字符串必填, "project_id": 必须是下面项目列表里出现的真实id, "description": 字符串可选, "due_date": 日期或null, "status": "待办"}}
 - study_task: {{"title": 字符串必填, "category": 字符串可选, "description": 字符串可选, "status": "待学", "progress": 0, "due_date": 日期或null}}
-- skill: {{"name": 字符串必填, "category": 字符串可选, "level": 1, "target_level": 5, "progress": 0, "description": 字符串可选}}
-- note: {{"title": 字符串必填, "source": 字符串可选, "category": 字符串可选, "content": 字符串可选, "tags": 字符串可选}}
 - schedule_item: {{"title": 字符串必填, "slot": "morning/afternoon/evening 之一", "schedule_date": 今天日期, "note": 一句话说明可选, "status": "待办", "source": "ai"}}
+- note: 只在复盘意图下用，payload 只有 {{"content": 完整复盘 Markdown}} 一个字段
 
 关于 intent 字段：先判断用户这句话到底想干什么，填下面五个值之一，它决定程序接下来走哪条路：
 - "schedule"：排今天/明天的计划、安排时间、把事分到上午下午晚上 → 只生成 schedule_item 草稿
 - "review"：写复盘、总结、反思、日报周报 → 生成一条 kind 为 note 的草稿，payload.content 放完整复盘 Markdown（含总结、完成事项、阻碍、下一步四段）
-- "study"：想学什么、学习路径、提升技能、考证 → 生成 study_task 或 skill 草稿
+- "study"：想学什么、学习路径、提升能力、考证 → 只生成 study_task 草稿
 - "bottleneck"：卡点、逾期、拖延、风险、哪里卡住了 → 指出问题并生成补救草稿
-- "general"：其他建议、闲聊、单纯问答 → 按需生成 project/milestone/study_task/note 草稿，或不生成
+- "general"：其他建议、闲聊、单纯问答 → 按需生成 project/milestone/study_task 草稿，或不生成
 
 判断凭用户这句话的动词和意图，不要按模式名称硬套。用户说"帮我排今天的计划"就是 schedule，说"总结下这周"就是 review。drafts 里的 kind 必须和 intent 对得上。
 
@@ -73,7 +72,7 @@ def _fmt_date(d):
 
 def build_context(db, mode: str) -> str:
     """按模式从数据库取数据并拼成精简摘要字符串。"""
-    from models import Project, Milestone, Review, StudyTask, StudyNote, Skill, Checkin
+    from models import Project, Milestone, Review, StudyTask, Checkin
 
     today = date.today()
     parts = []
@@ -81,7 +80,6 @@ def build_context(db, mode: str) -> str:
 
     if mode == "brief":
         tasks = db.query(StudyTask).all()
-        skills = db.query(Skill).all()
         checkins = db.query(Checkin).order_by(Checkin.checkin_date.desc()).all()
         active = [p for p in projects if p.status == "进行中"]
         overdue = 0
@@ -94,19 +92,12 @@ def build_context(db, mode: str) -> str:
             f"进行中项目 {len(active)} 个，全部项目 {len(projects)} 个，"
             f"逾期未完成节点 {overdue} 个，"
             f"在学任务 {sum(1 for t in tasks if t.status == '进行中')} 个，"
-            f"技能 {len(skills)} 项，最近打卡 {_fmt_date(last_checkin)}。"
+            f"最近打卡 {_fmt_date(last_checkin)}。"
         )
 
     elif mode == "learning_path":
-        skills = db.query(Skill).order_by(Skill.progress.desc()).all()
         tasks = db.query(StudyTask).filter(StudyTask.status != "完成").order_by(StudyTask.due_date.asc()).limit(10).all()
         checkins = db.query(Checkin).order_by(Checkin.checkin_date.desc()).limit(5).all()
-        if skills:
-            parts.append("我的技能：" + "；".join(
-                f"{s.name}(Lv{s.level}/{s.target_level}, {s.progress}%)" for s in skills[:10]
-            ))
-        else:
-            parts.append("我的技能：暂无记录")
         parts.append("未完成学习任务：" + ("；".join(
             f"{t.title}[{t.status}] 截止{_fmt_date(t.due_date)}" for t in tasks
         ) if tasks else "无"))
@@ -159,10 +150,6 @@ def build_context(db, mode: str) -> str:
         parts.append("未完成学习任务：" + ("；".join(
             f"{t.title}[{t.status}] 截止{_fmt_date(t.due_date)}" for t in tasks
         ) if tasks else "无"))
-        skills = db.query(Skill).order_by(Skill.progress.desc()).limit(6).all()
-        parts.append("在学技能：" + ("；".join(
-            f"{s.name}(进度{s.progress}%, 目标Lv{s.target_level})" for s in skills
-        ) if skills else "无"))
         checkins = db.query(Checkin).order_by(Checkin.checkin_date.desc()).limit(3).all()
         parts.append("最近打卡：" + ("；".join(
             f"{c.checkin_date} {c.duration}分钟" for c in checkins
@@ -209,10 +196,6 @@ def build_context(db, mode: str) -> str:
         parts.append("未完成学习任务：" + ("；".join(
             f"{t.title}[{t.status}] 截止{_fmt_date(t.due_date)}" for t in tasks
         ) if tasks else "无"))
-        skills = db.query(Skill).order_by(Skill.progress.desc()).limit(8).all()
-        parts.append("技能：" + ("；".join(
-            f"{s.name}(Lv{s.level}/{s.target_level}, {s.progress}%)" for s in skills
-        ) if skills else "无"))
         checkins = db.query(Checkin).order_by(Checkin.checkin_date.desc()).limit(3).all()
         parts.append("最近打卡：" + ("；".join(
             f"{c.checkin_date} {c.duration}分钟 {clip(c.content, 40)}" for c in checkins
@@ -237,12 +220,10 @@ def build_context(db, mode: str) -> str:
         else:
             parts.append("我的项目：暂无")
         tasks = db.query(StudyTask).all()
-        skills = db.query(Skill).all()
         checkins = db.query(Checkin).order_by(Checkin.checkin_date.desc()).limit(3).all()
         reviews = db.query(Review).order_by(Review.period_date.desc()).limit(2).all()
         parts.append(
-            f"学习概况：任务 {len(tasks)} 个（完成 {sum(1 for t in tasks if t.status == '完成')}），"
-            f"技能 {len(skills)} 项，笔记数据略。"
+            f"学习概况：任务 {len(tasks)} 个（完成 {sum(1 for t in tasks if t.status == '完成')}）。"
         )
         parts.append("最近打卡：" + ("；".join(
             f"{c.checkin_date} {clip(c.content, 60)}" for c in checkins
@@ -257,7 +238,7 @@ def build_context(db, mode: str) -> str:
 TASK_DESCRIPTIONS = {
     "auto": "这是自动模式。先根据【我要问的】里的用户原话判断意图，填好 intent 字段，再严格按 intent 对应的规则生成草稿。不要因为【我的现状】里有某类数据就生成对应草稿，一切以用户这句话想干什么为准。判断不出就填 general。",
     "general": "根据用户说的话，结合他的现状给出建议。如果他提到的目标可以拆解成具体条目，就生成相应草稿。",
-    "learning_path": "根据用户的技能和任务进度，建议下一步该学什么、怎么排优先级，并生成学习任务或技能草稿。",
+    "learning_path": "根据用户的任务进度和打卡情况，建议下一步该学什么、怎么排优先级，并生成学习任务草稿。",
     "bottleneck": "找出逾期或快要到期的项目和任务，指出风险，给出能落地的补救草稿。",
     "brief": "用一到两句简短的话总结今天最值得关注的事，包括重点和风险。这段话会直接显示在首页卡片上，控制在 80 字以内，必须是完整句子，不要写到一半被截断。drafts 必须返回空数组。",
     "review_draft": "根据近期数据，生成一篇复盘草稿。把内容分别写进 reply 之外，用 drafts 里的一条 kind 为 note 的记录承载，payload 的 content 字段放完整复盘 Markdown（含总结、完成事项、阻碍、下一步四段）。同时 reply 写一句提示。",

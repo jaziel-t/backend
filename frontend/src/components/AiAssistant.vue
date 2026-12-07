@@ -20,8 +20,8 @@ const chatBox = ref(null)
 const lastIntent = ref('')
 
 const checkedDrafts = computed(() => drafts.value.filter((d) => d.checked))
-const kindLabel = { project: '项目', milestone: '里程碑', study_task: '学习任务', skill: '技能', note: '笔记', schedule_item: '排期' }
-const kindColor = { project: 'blue', milestone: 'green', study_task: 'blue', skill: 'purple', note: 'orange', schedule_item: 'green' }
+const kindLabel = { project: '项目', milestone: '里程碑', study_task: '学习任务', note: '复盘正文', schedule_item: '排期' }
+const kindColor = { project: 'blue', milestone: 'green', study_task: 'blue', note: 'orange', schedule_item: 'green' }
 const intentLabel = { schedule: '排期', review: '复盘', study: '学习', bottleneck: '卡点分析', general: '一般建议' }
 
 function localDateKey(d) {
@@ -73,14 +73,17 @@ async function send() {
       }))
       router.push('/reviews/new')
     } else {
-      drafts.value = (data.drafts || []).map((d) => {
-        const payload = { ...d.payload }
-        if (d.kind === 'schedule_item') {
-          if (!payload.schedule_date) payload.schedule_date = todayStr
-          if (!['morning', 'afternoon', 'evening'].includes(payload.slot)) payload.slot = 'morning'
-        }
-        return { ...d, payload, checked: d.confidence !== 'low' }
-      })
+      drafts.value = (data.drafts || [])
+        // note 只用于复盘意图跳转，不能当作可采纳条目落库
+        .filter((d) => d.kind !== 'note')
+        .map((d) => {
+          const payload = { ...d.payload }
+          if (d.kind === 'schedule_item') {
+            if (!payload.schedule_date) payload.schedule_date = todayStr
+            if (!['morning', 'afternoon', 'evening'].includes(payload.slot)) payload.slot = 'morning'
+          }
+          return { ...d, payload, checked: d.confidence !== 'low' }
+        })
     }
   } catch (e) {
     error.value = errorText(e)

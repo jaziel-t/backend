@@ -15,56 +15,44 @@ function todayStr() {
 
 const tabs = [
   { key: 'tasks', label: '任务' },
-  { key: 'notes', label: '笔记' },
-  { key: 'skills', label: '技能' },
   { key: 'checkins', label: '打卡' },
 ]
 const tab = ref('tasks')
 
 const tasks = ref([])
-const notes = ref([])
-const skills = ref([])
 const checkins = ref([])
 const stats = ref({})
 const loading = ref(true)
 
 const taskForm = ref({ title: '', category: '', description: '', status: '待学', progress: 0, due_date: '' })
-const noteForm = ref({ title: '', source: '', category: '', content: '', tags: '' })
-const skillForm = ref({ name: '', category: '', level: 1, target_level: 5, progress: 0, description: '' })
-const checkinForm = ref({ checkin_date: todayStr(), duration: 30, content: '', mood: '', task_id: '', note_id: '', skill_id: '' })
+const checkinForm = ref({ checkin_date: todayStr(), duration: 30, content: '', mood: '', task_id: '' })
 
 const showTaskForm = ref(false)
-const showNoteForm = ref(false)
-const showSkillForm = ref(false)
 const showCheckinForm = ref(false)
 const editingTask = ref(null)
-const editingNote = ref(null)
-const editingSkill = ref(null)
 const editingCheckin = ref(null)
+
+// 预览详情窗：点卡片打开，窗内可直接编辑
+const preview = ref(null)
+const previewKind = ref('')      // 'task' | 'checkin'
+const previewEditing = ref(false)
+const previewForm = ref({})
+const saving = ref(false)
 
 async function loadAll() {
   loading.value = true
   try {
-    const [t, n, s, c, st] = await Promise.all([
+    const [t, c, st] = await Promise.all([
       api.get('/study/tasks'),
-      api.get('/study/notes'),
-      api.get('/study/skills'),
       api.get('/study/checkins'),
       api.get('/study/stats'),
     ])
     tasks.value = t.data
-    notes.value = n.data
-    skills.value = s.data
     checkins.value = c.data
     stats.value = st.data
   } finally {
     loading.value = false
   }
-}
-
-function resetForms() {
-  showTaskForm.value = showNoteForm.value = showSkillForm.value = showCheckinForm.value = false
-  editingTask.value = editingNote.value = editingSkill.value = editingCheckin.value = null
 }
 
 function openTask(t) {
@@ -74,20 +62,10 @@ function openTask(t) {
   editingTask.value = t?.id || null
   showTaskForm.value = true
 }
-function openNote(n) {
-  noteForm.value = n ? { ...n } : { title: '', source: '', category: '', content: '', tags: '' }
-  editingNote.value = n?.id || null
-  showNoteForm.value = true
-}
-function openSkill(s) {
-  skillForm.value = s ? { ...s } : { name: '', category: '', level: 1, target_level: 5, progress: 0, description: '' }
-  editingSkill.value = s?.id || null
-  showSkillForm.value = true
-}
 function openCheckin(c) {
   checkinForm.value = c
-    ? { ...c, task_id: c.task_id || '', note_id: c.note_id || '', skill_id: c.skill_id || '' }
-    : { checkin_date: todayStr(), duration: 30, content: '', mood: '', task_id: '', note_id: '', skill_id: '' }
+    ? { ...c, task_id: c.task_id || '' }
+    : { checkin_date: todayStr(), duration: 30, content: '', mood: '', task_id: '' }
   editingCheckin.value = c?.id || null
   showCheckinForm.value = true
 }
@@ -99,26 +77,11 @@ async function saveTask() {
   showTaskForm.value = false
   await loadAll()
 }
-async function saveNote() {
-  if (editingNote.value) await api.put(`/study/notes/${editingNote.value}`, noteForm.value)
-  else await api.post('/study/notes', noteForm.value)
-  showNoteForm.value = false
-  await loadAll()
-}
-async function saveSkill() {
-  const payload = { ...skillForm.value, level: Number(skillForm.value.level), target_level: Number(skillForm.value.target_level), progress: Number(skillForm.value.progress) }
-  if (editingSkill.value) await api.put(`/study/skills/${editingSkill.value}`, payload)
-  else await api.post('/study/skills', payload)
-  showSkillForm.value = false
-  await loadAll()
-}
 async function saveCheckin() {
   const payload = {
     ...checkinForm.value,
     duration: Number(checkinForm.value.duration),
     task_id: checkinForm.value.task_id || null,
-    note_id: checkinForm.value.note_id || null,
-    skill_id: checkinForm.value.skill_id || null,
   }
   if (editingCheckin.value) await api.put(`/study/checkins/${editingCheckin.value}`, payload)
   else await api.post('/study/checkins', payload)
@@ -138,33 +101,85 @@ async function toggleTask(t) {
   await loadAll()
 }
 
-async function bumpSkill(s) {
-  await api.put(`/study/skills/${s.id}`, { progress: Math.min(100, s.progress + 10) })
-  await loadAll()
-}
-
 function fmtDate(d) {
   if (!d) return ''
   return new Date(d).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
 }
 
-const avgProgress = computed(() => stats.value.skill_avg_progress || 0)
-
-// 打卡 → 关联项名称：打卡卡片上显示「关联：任务 A / 笔记 B / 技能 C」
-function linkedNames(c) {
-  const names = []
-  const task = tasks.value.find((t) => t.id === c.task_id)
-  const note = notes.value.find((n) => n.id === c.note_id)
-  const skill = skills.value.find((s) => s.id === c.skill_id)
-  if (task) names.push({ type: '任务', label: task.title })
-  if (note) names.push({ type: '笔记', label: note.title })
-  if (skill) names.push({ type: '技能', label: skill.name })
-  return names
+function linkedCheckins(id) {
+  return checkins.value.filter((c) => c.task_id === id)
+}
+function linkedTask(c) {
+  return tasks.value.find((t) => t.id === c.task_id)
 }
 
-function linkedCheckins(kind, id) {
-  const key = `${kind}_id`
-  return checkins.value.filter((c) => c[key] === id)
+// ---------- 预览详情窗 ----------
+function openPreview(kind, item) {
+  preview.value = item
+  previewKind.value = kind
+  previewEditing.value = false
+  if (kind === 'task') {
+    previewForm.value = {
+      title: item.title,
+      category: item.category || '',
+      description: item.description || '',
+      status: item.status,
+      progress: item.progress,
+      due_date: item.due_date || '',
+    }
+  } else {
+    previewForm.value = {
+      checkin_date: item.checkin_date,
+      duration: item.duration,
+      content: item.content || '',
+      mood: item.mood || '',
+      task_id: item.task_id || '',
+    }
+  }
+}
+
+function closePreview() {
+  if (saving.value) return
+  preview.value = null
+  previewEditing.value = false
+}
+
+async function savePreview() {
+  if (saving.value) return
+  saving.value = true
+  try {
+    if (previewKind.value === 'task') {
+      const payload = {
+        ...previewForm.value,
+        progress: Number(previewForm.value.progress),
+        due_date: previewForm.value.due_date || null,
+      }
+      if (!payload.title.trim()) return
+      await api.put(`/study/tasks/${preview.value.id}`, payload)
+    } else {
+      const payload = {
+        ...previewForm.value,
+        duration: Number(previewForm.value.duration),
+        task_id: previewForm.value.task_id || null,
+      }
+      await api.put(`/study/checkins/${preview.value.id}`, payload)
+    }
+    preview.value = null
+    previewEditing.value = false
+    await loadAll()
+  } catch {
+    // 让编辑态保持打开，用户能看到表单改回去
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removePreview() {
+  if (!preview.value || !confirm('确定删除这条记录吗？')) return
+  await api.delete(`/study/${previewKind.value === 'task' ? 'tasks' : 'checkins'}/${preview.value.id}`)
+  preview.value = null
+  previewEditing.value = false
+  await loadAll()
 }
 
 onMounted(() => {
@@ -173,12 +188,6 @@ onMounted(() => {
   if (target === 'task') {
     tab.value = 'tasks'
     openTask(null)
-  } else if (target === 'note') {
-    tab.value = 'notes'
-    openNote(null)
-  } else if (target === 'skill') {
-    tab.value = 'skills'
-    openSkill(null)
   } else if (target === 'checkin') {
     tab.value = 'checkins'
     openCheckin(null)
@@ -237,9 +246,18 @@ onMounted(() => {
           </div>
         </div>
         <div v-if="tasks.length === 0" class="empty">还没有学习任务，点上面新建一个吧。</div>
-        <div v-for="t in tasks" :key="t.id" class="card task-card" :class="{ done: t.status === '完成' }">
+        <div
+          v-for="t in tasks"
+          :key="t.id"
+          class="card task-card clickable"
+          :class="{ done: t.status === '完成' }"
+          role="button"
+          tabindex="0"
+          @click="openPreview('task', t)"
+          @keydown.enter.prevent="openPreview('task', t)"
+        >
           <div class="task-top">
-            <button class="check" @click="toggleTask(t)">
+            <button class="check" @click.stop="toggleTask(t)">
               <svg v-if="t.status === '完成'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </button>
             <div class="task-body">
@@ -253,135 +271,16 @@ onMounted(() => {
                 <div class="progress-bar"><div class="progress-fill" :style="{ width: t.progress + '%' }"></div></div>
                 <span class="progress-text">{{ t.progress }}%</span>
               </div>
-              <div v-if="linkedCheckins('task', t.id).length" class="ci-refs">
-                <span class="ci-refs-label">打卡 {{ linkedCheckins('task', t.id).length }} 次</span>
-                <span v-for="c in linkedCheckins('task', t.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
+              <div v-if="linkedCheckins(t.id).length" class="ci-refs">
+                <span class="ci-refs-label">打卡 {{ linkedCheckins(t.id).length }} 次</span>
+                <span v-for="c in linkedCheckins(t.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
               </div>
             </div>
             <div class="row-actions">
-              <button class="text-action" @click="openTask(t)">编辑</button>
-              <button class="text-action danger" @click="remove('tasks', t.id)">删</button>
+              <button class="text-action" @click.stop="openTask(t)">编辑</button>
+              <button class="text-action danger" @click.stop="remove('tasks', t.id)">删</button>
             </div>
           </div>
-        </div>
-      </template>
-
-      <!-- 笔记 -->
-      <template v-else-if="tab === 'notes'">
-        <button class="btn btn-primary add-btn" @click="openNote(null)">+ 写笔记</button>
-        <div v-if="showNoteForm" class="card form-card">
-          <div class="form-grid">
-            <div class="field">
-              <label>标题 *</label>
-              <input v-model="noteForm.title" placeholder="笔记标题" />
-            </div>
-            <div class="field">
-              <label>来源</label>
-              <input v-model="noteForm.source" placeholder="书名 / 文章名" />
-            </div>
-            <div class="field">
-              <label>分类</label>
-              <input v-model="noteForm.category" placeholder="读书 / 文章 / 课程" />
-            </div>
-            <div class="field">
-              <label>标签</label>
-              <input v-model="noteForm.tags" placeholder="用逗号分隔" />
-            </div>
-          </div>
-          <div class="field">
-            <label>内容（支持 Markdown）</label>
-            <textarea v-model="noteForm.content" rows="7"></textarea>
-          </div>
-          <div class="form-actions">
-            <button class="btn" @click="showNoteForm = false">取消</button>
-            <button class="btn btn-primary" @click="saveNote" :disabled="!noteForm.title.trim()">保存</button>
-          </div>
-        </div>
-        <div v-if="notes.length === 0" class="empty">还没有笔记，点上面写一篇吧。</div>
-        <div v-for="n in notes" :key="n.id" class="card note-card">
-          <div class="note-top">
-            <div class="note-heading">
-              <div class="note-title">{{ n.title }}</div>
-              <div class="note-sub muted" v-if="n.source || n.category">
-                <span v-if="n.source">{{ n.source }}</span>
-                <span v-if="n.category" class="tag tag-gray">{{ n.category }}</span>
-              </div>
-            </div>
-            <div class="row-actions">
-              <button class="text-action" @click="openNote(n)">编辑</button>
-              <button class="text-action danger" @click="remove('notes', n.id)">删</button>
-            </div>
-          </div>
-          <div v-if="n.tags" class="note-tags">
-            <span v-for="tag in n.tags.split(/[,，]/).map(t => t.trim()).filter(Boolean)" :key="tag" class="tag tag-gray">{{ tag }}</span>
-          </div>
-          <div v-if="n.content" class="md-body note-content" v-html="md.render(n.content || '')"></div>
-          <div v-if="linkedCheckins('note', n.id).length" class="ci-refs">
-            <span class="ci-refs-label">打卡 {{ linkedCheckins('note', n.id).length }} 次</span>
-            <span v-for="c in linkedCheckins('note', n.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
-          </div>
-          <div class="note-date muted">{{ fmtDate(n.created_at) }}</div>
-        </div>
-      </template>
-
-      <!-- 技能 -->
-      <template v-else-if="tab === 'skills'">
-        <button class="btn btn-primary add-btn" @click="openSkill(null)">+ 添加技能</button>
-        <div v-if="showSkillForm" class="card form-card">
-          <div class="form-grid">
-            <div class="field">
-              <label>技能名称 *</label>
-              <input v-model="skillForm.name" placeholder="例如：英语口语" />
-            </div>
-            <div class="field">
-              <label>分类</label>
-              <input v-model="skillForm.category" placeholder="语言 / 技术 / 产品" />
-            </div>
-            <div class="field">
-              <label>当前等级</label>
-              <input type="number" min="1" max="10" v-model="skillForm.level" />
-            </div>
-            <div class="field">
-              <label>目标等级</label>
-              <input type="number" min="1" max="10" v-model="skillForm.target_level" />
-            </div>
-          </div>
-          <div class="field">
-            <label>进度 %</label>
-            <input type="number" min="0" max="100" v-model="skillForm.progress" />
-          </div>
-          <div class="field">
-            <label>备注</label>
-            <textarea v-model="skillForm.description" rows="2"></textarea>
-          </div>
-          <div class="form-actions">
-            <button class="btn" @click="showSkillForm = false">取消</button>
-            <button class="btn btn-primary" @click="saveSkill" :disabled="!skillForm.name.trim()">保存</button>
-          </div>
-        </div>
-        <div v-if="skills.length === 0" class="empty">还没有技能记录，点上面添加一个吧。</div>
-        <div v-for="s in skills" :key="s.id" class="card skill-card">
-          <div class="skill-top">
-            <div class="skill-heading">
-              <div class="skill-name">{{ s.name }}</div>
-              <div class="skill-level">Lv {{ s.level }} / {{ s.target_level }}</div>
-            </div>
-            <div class="row-actions">
-              <button class="text-action" @click="openSkill(s)">编辑</button>
-              <button class="text-action danger" @click="remove('skills', s.id)">删</button>
-            </div>
-          </div>
-          <div class="skill-tags" v-if="s.category"><span class="tag tag-gray">{{ s.category }}</span></div>
-          <div class="progress-row">
-            <div class="progress-bar"><div class="progress-fill" :style="{ width: s.progress + '%' }"></div></div>
-            <span class="progress-text">{{ s.progress }}%</span>
-          </div>
-          <div class="skill-desc muted" v-if="s.description">{{ s.description }}</div>
-          <div v-if="linkedCheckins('skill', s.id).length" class="ci-refs">
-            <span class="ci-refs-label">打卡 {{ linkedCheckins('skill', s.id).length }} 次</span>
-            <span v-for="c in linkedCheckins('skill', s.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
-          </div>
-          <button class="bump-btn" @click="bumpSkill(s)">+ 10% 进度</button>
         </div>
       </template>
 
@@ -417,28 +316,12 @@ onMounted(() => {
               <select v-model="checkinForm.mood"><option value="">不填</option><option>好</option><option>一般</option><option>差</option></select>
             </div>
           </div>
-          <div class="form-grid">
-            <div class="field">
-              <label>关联学习任务</label>
-              <select v-model="checkinForm.task_id">
-                <option value="">不关联</option>
-                <option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.title }}</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>关联笔记</label>
-              <select v-model="checkinForm.note_id">
-                <option value="">不关联</option>
-                <option v-for="n in notes" :key="n.id" :value="n.id">{{ n.title }}</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>关联技能</label>
-              <select v-model="checkinForm.skill_id">
-                <option value="">不关联</option>
-                <option v-for="s in skills" :key="s.id" :value="s.id">{{ s.name }}</option>
-              </select>
-            </div>
+          <div class="field">
+            <label>关联学习任务</label>
+            <select v-model="checkinForm.task_id">
+              <option value="">不关联</option>
+              <option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.title }}</option>
+            </select>
           </div>
           <div class="field">
             <label>学了什么</label>
@@ -450,25 +333,144 @@ onMounted(() => {
           </div>
         </div>
         <div v-if="checkins.length === 0" class="empty">还没有打卡记录，点上面打第一次卡吧。</div>
-        <div v-for="c in checkins" :key="c.id" class="card checkin-card">
+        <div
+          v-for="c in checkins"
+          :key="c.id"
+          class="card checkin-card clickable"
+          role="button"
+          tabindex="0"
+          @click="openPreview('checkin', c)"
+          @keydown.enter.prevent="openPreview('checkin', c)"
+        >
           <div class="ci-top">
             <div class="ci-date-wrap">
               <div class="ci-date">{{ c.checkin_date }}</div>
               <div class="ci-dur">{{ c.duration }} 分钟</div>
             </div>
             <div class="row-actions">
-              <button class="text-action" @click="openCheckin(c)">编辑</button>
-              <button class="text-action danger" @click="remove('checkins', c.id)">删</button>
+              <button class="text-action" @click.stop="openCheckin(c)">编辑</button>
+              <button class="text-action danger" @click.stop="remove('checkins', c.id)">删</button>
             </div>
           </div>
-          <div v-if="linkedNames(c).length" class="ci-links">
-            <span v-for="item in linkedNames(c)" :key="item.type" class="tag tag-gray">{{ item.type }} · {{ item.label }}</span>
+          <div v-if="linkedTask(c)" class="ci-links">
+            <span class="tag tag-gray">任务 · {{ linkedTask(c).title }}</span>
           </div>
           <div v-if="c.content" class="ci-content md-body" v-html="md.render(c.content || '')"></div>
           <span v-if="c.mood" class="tag" :class="c.mood === '好' ? 'tag-green' : c.mood === '一般' ? 'tag-orange' : 'tag-red'">{{ c.mood }}</span>
         </div>
       </template>
     </template>
+
+    <!-- 预览详情窗：点卡片打开，窗内直接编辑 -->
+    <Teleport to="body">
+      <transition name="modal">
+        <div v-if="preview" class="modal-mask" @click.self="closePreview">
+          <div class="modal-sheet dialog" role="dialog" aria-modal="true" :aria-label="previewKind === 'task' ? '任务详情' : '打卡详情'">
+            <div class="modal-head">
+              <div class="modal-title">{{ previewEditing ? '编辑' : '详情' }}</div>
+              <button class="modal-close" @click="closePreview" aria-label="关闭">×</button>
+            </div>
+            <div class="modal-body">
+              <template v-if="!previewEditing">
+                <template v-if="previewKind === 'task'">
+                  <div class="pv-title">{{ preview.title }}</div>
+                  <div class="pv-meta">
+                    <span v-if="preview.category" class="tag tag-gray">{{ preview.category }}</span>
+                    <span class="tag tag-gray">{{ preview.status }}</span>
+                    <span v-if="preview.due_date" class="muted">目标 {{ preview.due_date }}</span>
+                  </div>
+                  <div class="progress-row">
+                    <div class="progress-bar"><div class="progress-fill" :style="{ width: preview.progress + '%' }"></div></div>
+                    <span class="progress-text">{{ preview.progress }}%</span>
+                  </div>
+                  <div v-if="preview.description" class="pv-desc">{{ preview.description }}</div>
+                  <div v-if="linkedCheckins(preview.id).length" class="ci-refs">
+                    <span class="ci-refs-label">打卡 {{ linkedCheckins(preview.id).length }} 次</span>
+                    <span v-for="c in linkedCheckins(preview.id)" :key="c.id" class="tag tag-gray">{{ c.checkin_date }}</span>
+                  </div>
+                </template>
+                <template v-else>
+                  <div class="pv-date">{{ preview.checkin_date }} · {{ preview.duration }} 分钟</div>
+                  <div v-if="linkedTask(preview)" class="pv-meta"><span class="tag tag-gray">任务 · {{ linkedTask(preview).title }}</span></div>
+                  <div v-if="preview.content" class="pv-desc md-body" v-html="md.render(preview.content || '')"></div>
+                  <div v-else class="pv-empty">（没有学习内容）</div>
+                  <span v-if="preview.mood" class="tag" :class="preview.mood === '好' ? 'tag-green' : preview.mood === '一般' ? 'tag-orange' : 'tag-red'">{{ preview.mood }}</span>
+                </template>
+              </template>
+              <template v-else>
+                <template v-if="previewKind === 'task'">
+                  <div class="field">
+                    <label>任务标题 *</label>
+                    <input v-model="previewForm.title" placeholder="标题" />
+                  </div>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>分类</label>
+                      <input v-model="previewForm.category" placeholder="分类" />
+                    </div>
+                    <div class="field">
+                      <label>状态</label>
+                      <select v-model="previewForm.status"><option>待学</option><option>进行中</option><option>完成</option><option>暂停</option></select>
+                    </div>
+                    <div class="field">
+                      <label>进度 %</label>
+                      <input type="number" min="0" max="100" v-model="previewForm.progress" />
+                    </div>
+                    <div class="field">
+                      <label>目标日期</label>
+                      <input type="date" v-model="previewForm.due_date" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>备注</label>
+                    <textarea v-model="previewForm.description" rows="3"></textarea>
+                  </div>
+                </template>
+                <template v-else>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>日期</label>
+                      <input type="date" v-model="previewForm.checkin_date" />
+                    </div>
+                    <div class="field">
+                      <label>时长(分钟)</label>
+                      <input type="number" min="0" v-model="previewForm.duration" />
+                    </div>
+                    <div class="field">
+                      <label>状态</label>
+                      <select v-model="previewForm.mood"><option value="">不填</option><option>好</option><option>一般</option><option>差</option></select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>关联学习任务</label>
+                    <select v-model="previewForm.task_id">
+                      <option value="">不关联</option>
+                      <option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.title }}</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>学了什么</label>
+                    <textarea v-model="previewForm.content" rows="4"></textarea>
+                  </div>
+                </template>
+              </template>
+            </div>
+            <div class="modal-foot">
+              <template v-if="!previewEditing">
+                <button class="text-action danger" @click="removePreview">删除</button>
+                <span class="foot-spacer"></span>
+                <button class="btn" @click="closePreview">关闭</button>
+                <button class="btn btn-primary" @click="previewEditing = true">编辑</button>
+              </template>
+              <template v-else>
+                <button class="btn" @click="previewEditing = false">取消</button>
+                <button class="btn btn-primary" :disabled="saving || (previewKind === 'task' && !previewForm.title.trim())" @click="savePreview">{{ saving ? '保存中...' : '保存' }}</button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 </template>
 
@@ -480,16 +482,13 @@ onMounted(() => {
 }
 .tabs { width: max-content; }
 
-.add-btn {
-  margin-bottom: 16px;
-}
+.add-btn { margin-bottom: 16px; }
 
 .form-card { animation: rise 0.22s ease; margin-bottom: 18px; }
 @keyframes rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; }
-
 .row-actions { display: flex; gap: 5px; flex-shrink: 0; }
 
 .progress-row { display: flex; align-items: center; gap: 11px; margin-top: 12px; }
@@ -513,35 +512,6 @@ onMounted(() => {
 .done .task-title { text-decoration: line-through; color: var(--text-soft); }
 .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 7px; font-size: 12px; }
 
-/* 笔记 */
-.note-card { padding: 16px; }
-.note-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.note-heading { min-width: 0; }
-.note-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
-.note-sub { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 13px; }
-.note-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.note-content { margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--separator); }
-.note-date { font-size: 12px; margin-top: 12px; }
-
-/* 技能 */
-.skill-card { padding: 16px; }
-.skill-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.skill-heading { min-width: 0; }
-.skill-name { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
-.skill-level { font-size: 13px; color: var(--primary); font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.skill-tags { margin-top: 8px; }
-.skill-desc { font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
-.bump-btn {
-  margin-top: 13px; padding: 6px 13px; border-radius: 8px;
-  background: var(--btn-bg); color: var(--primary);
-  border: 1px solid var(--border);
-  box-shadow: var(--btn-shadow);
-  font-size: 13px; font-weight: 600;
-  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
-}
-.bump-btn:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
-.bump-btn:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
-
 /* 打卡 */
 .checkin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-bottom: 16px; }
 .ci-stat { text-align: center; padding: 16px 8px; margin-bottom: 0; }
@@ -560,14 +530,66 @@ onMounted(() => {
 .ci-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .ci-links .tag { margin-top: 0; }
 
-/* 任务/笔记/技能卡片上反向显示被哪些打卡关联 */
+/* 任务卡片上反向显示被哪些打卡关联 */
 .ci-refs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 11px; padding-top: 10px; border-top: 0.5px solid var(--separator); }
 .ci-refs-label { font-size: 12px; color: var(--text-soft); font-weight: 600; margin-right: 2px; }
 .ci-refs .tag { margin-top: 0; font-size: 11px; }
+
+/* 可点击卡片 */
+.clickable { cursor: pointer; transition: box-shadow 0.14s, transform 0.14s; }
+.clickable:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+.clickable:active { transform: translateY(0); }
+
+/* 预览详情窗 */
+.modal-mask {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--mask);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-sheet {
+  width: min(480px, calc(100vw - 32px));
+  max-height: 84vh; overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column;
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 0.5px solid var(--separator);
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.modal-close {
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--btn-bg); color: var(--text-soft);
+  border: 1px solid var(--border); box-shadow: var(--btn-shadow);
+  font-size: 20px; line-height: 1;
+}
+.modal-body { padding: 16px 18px; }
+.pv-date { font-size: 12px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.pv-title { font-size: 18px; font-weight: 700; margin-top: 4px; line-height: 1.4; }
+.pv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; }
+.pv-desc { font-size: 14px; color: var(--text); margin-top: 12px; white-space: pre-wrap; line-height: 1.7; }
+.pv-empty { font-size: 13px; color: var(--text-faint); margin-top: 12px; }
+.modal-foot {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
+  border-top: 0.5px solid var(--separator);
+}
+.foot-spacer { flex: 1; }
+.modal-enter-active, .modal-leave-active { transition: opacity 0.18s ease; }
+.modal-enter-active .modal-sheet, .modal-leave-active .modal-sheet { transition: transform 0.18s var(--ease); }
+.modal-enter-from, .modal-leave-to { opacity: 0; }
+.modal-enter-from .modal-sheet, .modal-leave-to .modal-sheet { transform: translateY(12px) scale(0.98); }
 
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
   .checkin-stats { gap: 8px; }
   .ci-num { font-size: 23px; }
+  .modal-mask { align-items: flex-end; }
+  .modal-sheet { width: 100%; max-height: 82vh; border-radius: 20px 20px 0 0; }
 }
 </style>

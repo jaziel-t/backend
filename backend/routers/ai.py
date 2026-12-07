@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Project, Milestone, StudyTask, StudyNote, Skill, Review, Schedule, AiSetting
+from models import Project, Milestone, StudyTask, Review, Schedule, AiSetting
 from schemas import (
     ChatRequest, ChatResponse, DraftItem, ApplyRequest, ApplyResponse, ApplyResult,
     ReviewDraftRequest, AiSettingOut, AiSettingUpdate, NextStepsRequest,
@@ -23,14 +23,17 @@ router = APIRouter(prefix="/api/ai", tags=["AI 助手"])
 _brief_cache = {}
 
 # kind 到 (模型类, 校验用 schema) 的映射
+# 注意：note 不在映射里。复盘意图下 AI 会生成一条 note 草稿承载正文，
+# 前端拦截后跳到复盘编辑页，不接受它落库；笔记模块已下线。
 KIND_MAP = {
     "project": (Project, "ProjectCreate"),
     "milestone": (Milestone, "MilestoneCreate"),
     "study_task": (StudyTask, "StudyTaskCreate"),
-    "skill": (Skill, "SkillCreate"),
-    "note": (StudyNote, "StudyNoteCreate"),
     "schedule_item": (Schedule, "ScheduleCreate"),
 }
+
+# chat 阶段允许回传给前端的草稿类型：多一个 note 用于复盘正文传递
+CHAT_KINDS = set(KIND_MAP) | {"note"}
 
 VALID_MODES = {"auto", "general", "learning_path", "bottleneck", "brief", "review", "schedule"}
 VALID_INTENTS = {"schedule", "review", "study", "bottleneck", "general"}
@@ -94,7 +97,7 @@ def chat(data: ChatRequest, db: Session = Depends(get_db)):
         if not isinstance(raw, dict):
             continue
         kind = raw.get("kind")
-        if kind not in KIND_MAP or raw.get("action") != "create":
+        if kind not in CHAT_KINDS or raw.get("action") != "create":
             continue
         payload = raw.get("payload")
         if not isinstance(payload, dict):
@@ -249,11 +252,6 @@ def apply(data: ApplyRequest, db: Session = Depends(get_db)):
             progress = obj_data.get("progress", 0)
             if progress is not None and not (0 <= progress <= 100):
                 raise HTTPException(status_code=422, detail="学习任务进度要在 0 到 100 之间")
-        if item.kind == "skill":
-            for key in ("level", "target_level", "progress"):
-                val = obj_data.get(key)
-                if val is not None and not (0 <= val <= 100):
-                    raise HTTPException(status_code=422, detail=f"技能 {key} 数值超出范围")
         if item.kind == "schedule_item":
             if obj_data.get("slot") not in ("morning", "afternoon", "evening"):
                 raise HTTPException(status_code=422, detail="排期时段不合法")

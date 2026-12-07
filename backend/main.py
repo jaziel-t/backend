@@ -23,8 +23,6 @@ def ensure_schema():
     extras = {
         "checkins": {
             "task_id": id_type,
-            "note_id": id_type,
-            "skill_id": id_type,
         },
     }
     with engine.begin() as conn:
@@ -39,6 +37,11 @@ def ensure_schema():
         # 打卡从「一天一条」改成「一天可多条」，去掉老表上的日期唯一约束
         if engine.dialect.name == "postgresql" and "checkins" in tables:
             conn.execute(text("ALTER TABLE checkins DROP CONSTRAINT IF EXISTS checkins_checkin_date_key"))
+
+        # 已下线笔记/技能模块：清空老表里的数据（用户确认不保留），列本身留着不影响
+        for table in ("study_notes", "skills"):
+            if table in tables:
+                conn.execute(text(f"DELETE FROM {table}"))
 
 
 ensure_schema()
