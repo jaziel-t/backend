@@ -67,8 +67,8 @@ async function load() {
     if (isSearching.value) {
       params = { search: keyword.value.trim() }
     } else if (isAll.value) {
-      // 跨全库取，起始日期给个足够早的值
-      params = { start_date: '1970-01-01' }
+      // 后端要求 start_date 和 end_date 同时传才按区间查，缺一个会退回按当天查，所以两端都给
+      params = { start_date: '1970-01-01', end_date: '2100-12-31' }
     } else {
       params = { log_date: selectedDate.value }
     }
