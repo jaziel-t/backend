@@ -7,6 +7,7 @@ import ReviewEdit from '../views/ReviewEdit.vue'
 import Study from '../views/Study.vue'
 import AiConfig from '../views/AiConfig.vue'
 import LogList from '../views/LogList.vue'
+import LogEdit from '../views/LogEdit.vue'
 
 const routes = [
   { path: '/', component: Dashboard, meta: { title: '概览' } },
@@ -17,6 +18,7 @@ const routes = [
   { path: '/reviews/new', component: ReviewEdit, meta: { title: '写复盘' } },
   { path: '/reviews/:id', component: ReviewEdit, meta: { title: '编辑复盘' } },
   { path: '/logs', component: LogList, meta: { title: '即时记录' } },
+  { path: '/logs/:id', component: LogEdit, meta: { title: '编辑记录' } },
   { path: '/ai-config', component: AiConfig, meta: { title: 'AI 设定' } },
 ]
 

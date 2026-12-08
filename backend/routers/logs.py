@@ -108,6 +108,14 @@ def list_logs(
     return query.order_by(InstantLog.logged_at, InstantLog.created_at).all()
 
 
+@router.get("/{item_id}", response_model=InstantLogOut)
+def get_log(item_id: str, db: Session = Depends(get_db)):
+    item = db.query(InstantLog).filter(InstantLog.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="即时记录不存在")
+    return item
+
+
 @router.post("", response_model=InstantLogOut, status_code=201)
 def create_log(data: InstantLogCreate, db: Session = Depends(get_db)):
     values = data.model_dump()
