@@ -73,6 +73,11 @@ const filteredLogs = computed(() => {
   return logs.value.filter((log) => log.category === activeCategory.value)
 })
 
+// 搜索范围跟着当前选中的分类走，选「全部」才是全局查找
+const searchScopeLabel = computed(() => (
+  activeCategory.value === 'all' ? '全部记录' : `「${activeCategory.value}」分类`
+))
+
 // 按日期分组（后端已按日期倒序返回）
 function groupByDate(items) {
   const groups = []
@@ -203,7 +208,6 @@ function clearKeyword() {
 
 // 输入关键词后防抖搜索，清空时立即恢复按日期查看
 watch(keyword, () => {
-  activeCategory.value = 'all'
   if (searchTimer) clearTimeout(searchTimer)
   if (!keyword.value.trim()) {
     load()
@@ -418,7 +422,7 @@ onMounted(async () => {
       <span v-if="isToday" class="date-tag">今天</span>
     </div>
 
-    <div v-if="isSearching" class="hint">只按标题搜索，共 {{ logs.length }} 条结果。清空搜索框恢复原来的查看方式。</div>
+    <div v-if="isSearching" class="hint">只按标题搜索，当前范围：{{ searchScopeLabel }}，共 {{ filteredLogs.length }} 条结果。切换分类可缩小查找范围，清空搜索框恢复原来的查看方式。</div>
     <div v-else-if="isAll" class="hint">全部 {{ logs.length }} 条记录，按日期分组。可以按分类筛选，点任意一条查看详情并编辑。</div>
     <div v-else class="hint">写复盘时，这天的记录会自动加到「完成事项」里，改完再保存。点「同步 Notion」会把当天笔记里的小标题拉成记录，重复点不会重复写入。</div>
     <div v-if="syncMsg" class="sync-msg" :class="{ failed: syncFailed }">{{ syncMsg }}</div>
@@ -458,7 +462,7 @@ onMounted(async () => {
 
     <div v-if="loadError" class="load-error">{{ loadError }}</div>
     <div v-if="loading" class="loading">加载中...</div>
-    <div v-else-if="logs.length === 0" class="empty">{{ isSearching ? '没找到标题匹配的记录' : isAll ? '还没有任何记录，点「记一笔」写一条吧。' : '这天还没有记录，点「记一笔」写一条吧。' }}</div>
+    <div v-else-if="filteredLogs.length === 0" class="empty">{{ isSearching ? (activeCategory === 'all' ? '没找到标题匹配的记录' : `「${activeCategory}」分类里没找到标题匹配的记录`) : isAll ? '还没有任何记录，点「记一笔」写一条吧。' : '这天还没有记录，点「记一笔」写一条吧。' }}</div>
 
     <div v-for="group in displayGroups" :key="group.date || 'search'" class="log-group">
       <div v-if="group.date" class="group-date">{{ group.date }}<span v-if="group.date === localDateKey(new Date())" class="date-tag">今天</span></div>
