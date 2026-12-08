@@ -193,7 +193,7 @@ onMounted(() => {
     </div>
 
     <div class="filters-wrap">
-      <div class="segmented filters">
+      <div class="segmented filters" v-seg-thumb>
         <button
           v-for="f in ['全部', '规划中', '进行中', '暂停', '完成']"
           :key="f"
@@ -347,9 +347,6 @@ onMounted(() => {
 .project-card {
   transition: transform 0.12s, box-shadow 0.14s;
 }
-.project-card.clickable { cursor: pointer; }
-.project-card.clickable:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
-.project-card.clickable:active { transform: translateY(0); }
 
 .card-top {
   display: flex;
@@ -402,35 +399,7 @@ onMounted(() => {
 }
 .status-select:active { opacity: 0.7; }
 
-/* 预览详情窗 */
-.modal-mask {
-  position: fixed; inset: 0; z-index: 1000;
-  background: var(--mask);
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-  display: flex; align-items: center; justify-content: center;
-}
-.modal-sheet {
-  width: min(480px, calc(100vw - 32px));
-  max-height: 84vh; overflow-y: auto;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
-  display: flex; flex-direction: column;
-}
-.modal-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 18px 12px;
-  border-bottom: 0.5px solid var(--separator);
-}
-.modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
-.modal-close {
-  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
-  background: var(--btn-bg); color: var(--text-soft);
-  border: 1px solid var(--border); box-shadow: var(--btn-shadow);
-  font-size: 20px; line-height: 1;
-}
-.modal-body { padding: 16px 18px; }
+/* 预览内容样式（弹窗外壳与动效已在全局 style.css 统一） */
 .pv-title { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.4; }
 .pv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; }
 .pv-desc { font-size: 14px; color: var(--text); margin-top: 14px; white-space: pre-wrap; line-height: 1.7; }
@@ -439,22 +408,10 @@ onMounted(() => {
   display: inline-block; margin-top: 18px;
   font-size: 13px; font-weight: 600; color: var(--primary);
 }
-.modal-foot {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
-  border-top: 0.5px solid var(--separator);
-}
-.foot-spacer { flex: 1; }
-.modal-enter-active, .modal-leave-active { transition: opacity 0.18s ease; }
-.modal-enter-active .modal-sheet, .modal-leave-active .modal-sheet { transition: transform 0.18s var(--ease); }
-.modal-enter-from, .modal-leave-to { opacity: 0; }
-.modal-enter-from .modal-sheet, .modal-leave-to .modal-sheet { transform: translateY(12px) scale(0.98); }
 
 @media (max-width: 560px) {
   .form-grid {
     grid-template-columns: 1fr;
   }
-  .modal-mask { align-items: flex-end; }
-  .modal-sheet { width: 100%; max-height: 82vh; border-radius: 20px 20px 0 0; }
 }
 </style>

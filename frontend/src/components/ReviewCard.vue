@@ -137,9 +137,6 @@ async function save() {
 
 <style scoped>
 .review-card { transition: transform 0.12s, box-shadow 0.14s; }
-.review-card.clickable { cursor: pointer; }
-.review-card.clickable:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
-.review-card.clickable:active { transform: translateY(0); }
 
 .r-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .r-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
@@ -149,54 +146,14 @@ async function save() {
 .r-section:first-of-type { border-top: none; padding-top: 0; }
 .r-label { font-size: 12px; color: var(--text-soft); margin-bottom: 6px; font-weight: 600; letter-spacing: 0.2px; }
 
-/* 预览详情窗 */
-.modal-mask {
-  position: fixed; inset: 0; z-index: 1000;
-  background: var(--mask);
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-  display: flex; align-items: center; justify-content: center;
-}
-.modal-sheet {
-  width: min(560px, calc(100vw - 32px));
-  max-height: 84vh; overflow-y: auto;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
-  display: flex; flex-direction: column;
-}
-.modal-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 18px 12px;
-  border-bottom: 0.5px solid var(--separator);
-}
-.modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
-.modal-close {
-  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
-  background: var(--btn-bg); color: var(--text-soft);
-  border: 1px solid var(--border); box-shadow: var(--btn-shadow);
-  font-size: 20px; line-height: 1;
-}
-.modal-body { padding: 16px 18px; }
+/* 预览内容样式（弹窗外壳与动效已在全局 style.css 统一） */
 .pv-date { font-size: 12px; font-weight: 600; color: var(--text-soft); }
 .pv-title { font-size: 18px; font-weight: 700; margin-top: 6px; line-height: 1.4; }
 .pv-tags { margin-top: 10px; }
 .pv-section { margin-top: 16px; padding-top: 14px; border-top: 0.5px solid var(--separator); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-.modal-foot {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
-  border-top: 0.5px solid var(--separator);
-}
-.foot-spacer { flex: 1; }
-.modal-enter-active, .modal-leave-active { transition: opacity 0.18s ease; }
-.modal-enter-active .modal-sheet, .modal-leave-active .modal-sheet { transition: transform 0.18s var(--ease); }
-.modal-enter-from, .modal-leave-to { opacity: 0; }
-.modal-enter-from .modal-sheet, .modal-leave-to .modal-sheet { transform: translateY(12px) scale(0.98); }
 
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
-  .modal-mask { align-items: flex-end; }
-  .modal-sheet { width: 100%; max-height: 82vh; border-radius: 20px 20px 0 0; }
 }
 </style>

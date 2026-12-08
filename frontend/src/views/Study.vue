@@ -202,7 +202,7 @@ onMounted(() => {
     </div>
 
     <div class="tabs-wrap">
-      <div class="segmented tabs">
+      <div class="segmented tabs" v-seg-thumb>
         <button v-for="t in tabs" :key="t.key" :class="{ active: tab === t.key }" @click="tab = t.key">{{ t.label }}</button>
       </div>
     </div>
@@ -536,60 +536,17 @@ onMounted(() => {
 .ci-refs .tag { margin-top: 0; font-size: 11px; }
 
 /* 可点击卡片 */
-.clickable { cursor: pointer; transition: box-shadow 0.14s, transform 0.14s; }
-.clickable:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
-.clickable:active { transform: translateY(0); }
 
-/* 预览详情窗 */
-.modal-mask {
-  position: fixed; inset: 0; z-index: 1000;
-  background: var(--mask);
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-  display: flex; align-items: center; justify-content: center;
-}
-.modal-sheet {
-  width: min(480px, calc(100vw - 32px));
-  max-height: 84vh; overflow-y: auto;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
-  display: flex; flex-direction: column;
-}
-.modal-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 18px 12px;
-  border-bottom: 0.5px solid var(--separator);
-}
-.modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
-.modal-close {
-  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
-  background: var(--btn-bg); color: var(--text-soft);
-  border: 1px solid var(--border); box-shadow: var(--btn-shadow);
-  font-size: 20px; line-height: 1;
-}
-.modal-body { padding: 16px 18px; }
+/* 预览内容样式（弹窗外壳与动效已在全局 style.css 统一） */
 .pv-date { font-size: 12px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .pv-title { font-size: 18px; font-weight: 700; margin-top: 4px; line-height: 1.4; }
 .pv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; }
 .pv-desc { font-size: 14px; color: var(--text); margin-top: 12px; white-space: pre-wrap; line-height: 1.7; }
 .pv-empty { font-size: 13px; color: var(--text-faint); margin-top: 12px; }
-.modal-foot {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
-  border-top: 0.5px solid var(--separator);
-}
-.foot-spacer { flex: 1; }
-.modal-enter-active, .modal-leave-active { transition: opacity 0.18s ease; }
-.modal-enter-active .modal-sheet, .modal-leave-active .modal-sheet { transition: transform 0.18s var(--ease); }
-.modal-enter-from, .modal-leave-to { opacity: 0; }
-.modal-enter-from .modal-sheet, .modal-leave-to .modal-sheet { transform: translateY(12px) scale(0.98); }
 
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
   .checkin-stats { gap: 8px; }
   .ci-num { font-size: 23px; }
-  .modal-mask { align-items: flex-end; }
-  .modal-sheet { width: 100%; max-height: 82vh; border-radius: 20px 20px 0 0; }
 }
 </style>

@@ -6,11 +6,12 @@ import './style.css'
 import { restReminder } from './utils/restReminder'
 import { preferredTheme, applyTheme } from './utils/theme'
 import api from './api'
+import segThumb from './directives/segmented'
 
 // 挂载前定主题，避免深色下先闪一下白屏
 applyTheme(preferredTheme())
 
-createApp(App).use(createPinia()).use(router).mount('#app')
+createApp(App).use(createPinia()).use(router).directive('seg-thumb', segThumb).mount('#app')
 
 // 生产环境注册 Service Worker，让 PWA 能离线打开外壳
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

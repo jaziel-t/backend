@@ -34,7 +34,7 @@ function changeFilter(f) {
     </div>
 
     <div class="filters-wrap">
-      <div class="segmented filters">
+      <div class="segmented filters" v-seg-thumb>
         <button
           v-for="f in ['全部', '每日', '每周']"
           :key="f"

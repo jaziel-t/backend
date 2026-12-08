@@ -223,7 +223,7 @@ async function remove() {
       </div>
 
       <div class="editor-tabs-wrap">
-        <div class="segmented editor-tabs">
+        <div class="segmented editor-tabs" v-seg-thumb>
           <button
             v-for="f in fields"
             :key="f.key"
