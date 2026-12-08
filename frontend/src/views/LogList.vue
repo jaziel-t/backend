@@ -511,22 +511,18 @@ onMounted(async () => {
               <button class="modal-close" @click="closePreview" aria-label="关闭">×</button>
             </div>
             <div class="modal-body">
-              <div class="field">
+              <div class="field title-field">
                 <label>标题 *</label>
                 <input v-model="previewForm.title" placeholder="标题" />
               </div>
-              <div class="field">
-                <label>描述</label>
-                <textarea v-model="previewForm.description" rows="8" placeholder="做了什么、结果怎么样（可不填）"></textarea>
-              </div>
-              <div class="field">
-                <label>分类 <button type="button" class="text-action" @click="resetPreviewCategory">按标题重算</button></label>
-                <select v-model="previewForm.category" class="select-input" @change="previewCategoryTouched = true">
-                  <option :value="null">未分类</option>
-                  <option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option>
-                </select>
-              </div>
-              <div class="form-grid">
+              <div class="meta-row">
+                <div class="field">
+                  <label>分类 <button type="button" class="text-action" @click="resetPreviewCategory">按标题重算</button></label>
+                  <select v-model="previewForm.category" class="select-input" @change="previewCategoryTouched = true">
+                    <option :value="null">未分类</option>
+                    <option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option>
+                  </select>
+                </div>
                 <div class="field">
                   <label>日期</label>
                   <input v-model="previewForm.log_date" type="date" />
@@ -535,6 +531,10 @@ onMounted(async () => {
                   <label>时间</label>
                   <input v-model="previewForm.log_time" type="time" />
                 </div>
+              </div>
+              <div class="field desc-field">
+                <label>描述</label>
+                <textarea v-model="previewForm.description" placeholder="做了什么、结果怎么样（可不填）"></textarea>
               </div>
             </div>
             <div class="modal-foot">
@@ -739,14 +739,34 @@ onMounted(async () => {
 }
 .group-date .date-tag { font-size: 10px; }
 
-/* 记录编辑弹窗：比普通弹窗大，编辑区更舒展 */
-.modal-sheet.log-preview { width: 80vw; max-width: 80vw; max-height: 90vh; }
-.log-preview .modal-body { padding: 24px 26px; }
-.log-preview .field { margin-bottom: 20px; }
-.log-preview .field label { font-size: 13px; margin-bottom: 9px; }
+/* 记录编辑弹窗：固定一屏，描述区占中间，整体不滚动 */
+.modal-sheet.log-preview {
+  width: 80vw; max-width: 80vw;
+  height: 88vh; max-height: 88vh;
+  overflow: hidden;
+}
+.log-preview .modal-body {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 22px 26px;
+}
+.log-preview .field { margin-bottom: 0; }
+.log-preview .field label { font-size: 13px; margin-bottom: 8px; }
 .log-preview .field input,
-.log-preview .field select { font-size: 15px; padding: 13px 20px; }
-.log-preview .field textarea { font-size: 15px; padding: 14px 20px; line-height: 1.7; }
+.log-preview .field select { font-size: 15px; padding: 11px 18px; }
+.log-preview .title-field { flex-shrink: 0; margin-bottom: 16px; }
+.log-preview .title-field .field,
+.log-preview .meta-row .field { min-width: 0; }
+.log-preview .meta-row {
+  flex-shrink: 0;
+  display: grid; grid-template-columns: minmax(140px, 1.4fr) 1fr 1fr;
+  gap: 14px; margin-bottom: 18px;
+}
+.log-preview .desc-field { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.log-preview .desc-field textarea {
+  flex: 1; min-height: 0; resize: none;
+  font-size: 16px; padding: 16px 18px; line-height: 1.8;
+}
 .dirty-dot {
   display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: var(--warning); margin-left: 8px; vertical-align: middle;
@@ -754,7 +774,9 @@ onMounted(async () => {
 
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
-  .modal-sheet.log-preview { width: 100%; max-width: 100%; max-height: 92vh; }
-  .log-preview .modal-body { padding: 18px 16px; }
+  .modal-sheet.log-preview { width: 100%; max-width: 100%; height: 92vh; max-height: 92vh; }
+  .log-preview .modal-body { padding: 16px; }
+  .log-preview .meta-row { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .log-preview .meta-row .field:first-child { grid-column: 1 / -1; }
 }
 </style>
