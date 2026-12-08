@@ -1,10 +1,9 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '../api'
 
 const route = useRoute()
-const router = useRouter()
 
 function localDateKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -37,6 +36,17 @@ const categoryError = ref('')
 const form = ref({ title: '', description: '', category: null, log_date: localDateKey(new Date()), log_time: localTimeKey(new Date()) })
 const showForm = ref(false)
 const formCategoryTouched = ref(false)
+
+// 预览详情窗：打开即编辑，关闭时按改动询问是否保存
+const preview = ref(null)
+const previewForm = ref({ title: '', description: '', category: null, log_date: '', log_time: '' })
+const previewCategoryTouched = ref(false)
+const previewOriginal = ref('') // 打开时的快照，用来判断是否有未保存改动
+
+function previewSnapshot(f) {
+  return JSON.stringify([f.title, f.description, f.category, f.log_date, f.log_time])
+}
+const previewDirty = computed(() => !!preview.value && previewSnapshot(previewForm.value) !== previewOriginal.value)
 
 const isToday = computed(() => selectedDate.value === localDateKey(new Date()))
 const isSearching = computed(() => keyword.value.trim().length > 0)
@@ -215,6 +225,9 @@ watch(keyword, () => {
 watch(() => form.value.title, (title) => {
   if (!formCategoryTouched.value) form.value.category = autoCategory(title)
 })
+watch(() => previewForm.value.title, (title) => {
+  if (!previewCategoryTouched.value) previewForm.value.category = autoCategory(title)
+})
 
 function openForm(item = null) {
   editingId.value = item?.id || null
@@ -277,9 +290,62 @@ async function save() {
   }
 }
 
-// 点卡片进入编辑页
-function openRecord(log) {
-  router.push(`/logs/${log.id}`)
+// ---------- 预览详情窗（打开即编辑） ----------
+function openPreview(log) {
+  preview.value = log
+  previewCategoryTouched.value = false
+  previewForm.value = {
+    title: log.title,
+    description: log.description || '',
+    category: log.category || null,
+    log_date: log.log_date,
+    log_time: fmtTime(log.logged_at),
+  }
+  // 等标题的自动分类 watch 跑完，再记快照，避免一打开就算成「有改动」
+  nextTick(() => {
+    previewOriginal.value = previewSnapshot(previewForm.value)
+  })
+}
+
+function resetPreviewCategory() {
+  previewCategoryTouched.value = false
+  previewForm.value.category = autoCategory(previewForm.value.title)
+}
+
+// 关闭时若有未保存改动，询问：确定=保存并关闭，取消=放弃改动直接关闭
+function closePreview() {
+  if (saving.value) return
+  if (previewDirty.value && !confirm('有未保存的修改，确定要保存吗？\n\n点「确定」保存并关闭，点「取消」放弃修改并关闭。')) {
+    preview.value = null
+    return
+  }
+  savePreview()
+}
+
+async function savePreview() {
+  if (!previewForm.value.title.trim() || saving.value) return
+  saving.value = true
+  loadError.value = ''
+  try {
+    await api.put(`/logs/${preview.value.id}`, payloadFrom(previewForm.value))
+    preview.value = null
+    await load()
+  } catch {
+    loadError.value = '保存失败，稍后再试'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removePreview() {
+  if (!preview.value || !confirm(`删除「${preview.value.title}」？`)) return
+  try {
+    await api.delete(`/logs/${preview.value.id}`)
+    preview.value = null
+    await load()
+  } catch {
+    loadError.value = '删除失败，稍后再试'
+  }
 }
 
 async function remove(item) {
@@ -417,8 +483,8 @@ onMounted(async () => {
         class="card log-card clickable"
         role="button"
         tabindex="0"
-        @click="openRecord(log)"
-        @keydown.enter.prevent="openRecord(log)"
+        @click="openPreview(log)"
+        @keydown.enter.prevent="openPreview(log)"
       >
         <div class="log-top">
           <div class="log-meta">
@@ -426,6 +492,7 @@ onMounted(async () => {
             <span class="cat-badge" :class="{ muted: !log.category }">{{ log.category || '未分类' }}</span>
           </div>
           <div class="row-actions">
+            <button class="text-action" @click.stop="openForm(log)">编辑</button>
             <button class="text-action danger" @click.stop="remove(log)">删</button>
           </div>
         </div>
@@ -433,6 +500,53 @@ onMounted(async () => {
         <div v-if="log.description" class="log-desc">{{ log.description }}</div>
       </div>
     </div>
+
+    <!-- 预览详情窗：点卡片打开，窗内直接编辑 -->
+    <Teleport to="body">
+      <transition name="modal">
+        <div v-if="preview" class="modal-mask" @click.self="closePreview">
+          <div class="modal-sheet dialog log-preview" role="dialog" aria-modal="true" aria-label="编辑记录">
+            <div class="modal-head">
+              <div class="modal-title">编辑记录<span v-if="previewDirty" class="dirty-dot" title="有未保存的修改"></span></div>
+              <button class="modal-close" @click="closePreview" aria-label="关闭">×</button>
+            </div>
+            <div class="modal-body">
+              <div class="field">
+                <label>标题 *</label>
+                <input v-model="previewForm.title" placeholder="标题" />
+              </div>
+              <div class="field">
+                <label>描述</label>
+                <textarea v-model="previewForm.description" rows="8" placeholder="做了什么、结果怎么样（可不填）"></textarea>
+              </div>
+              <div class="field">
+                <label>分类 <button type="button" class="text-action" @click="resetPreviewCategory">按标题重算</button></label>
+                <select v-model="previewForm.category" class="select-input" @change="previewCategoryTouched = true">
+                  <option :value="null">未分类</option>
+                  <option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option>
+                </select>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label>日期</label>
+                  <input v-model="previewForm.log_date" type="date" />
+                </div>
+                <div class="field">
+                  <label>时间</label>
+                  <input v-model="previewForm.log_time" type="time" />
+                </div>
+              </div>
+            </div>
+            <div class="modal-foot">
+              <button class="text-action danger" @click="removePreview">删除</button>
+              <span class="foot-spacer"></span>
+              <button class="btn" @click="closePreview">关闭</button>
+              <button class="btn btn-primary" :disabled="!previewForm.title.trim() || saving" @click="savePreview">{{ saving ? '保存中...' : '保存' }}</button>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
 
     <!-- 分类配置弹窗：关键词就是分类名，顺序即匹配优先级 -->
     <Teleport to="body">
@@ -625,7 +739,22 @@ onMounted(async () => {
 }
 .group-date .date-tag { font-size: 10px; }
 
+/* 记录编辑弹窗：比普通弹窗大，编辑区更舒展 */
+.modal-sheet.log-preview { width: 80vw; max-width: 80vw; max-height: 90vh; }
+.log-preview .modal-body { padding: 24px 26px; }
+.log-preview .field { margin-bottom: 20px; }
+.log-preview .field label { font-size: 13px; margin-bottom: 9px; }
+.log-preview .field input,
+.log-preview .field select { font-size: 15px; padding: 13px 20px; }
+.log-preview .field textarea { font-size: 15px; padding: 14px 20px; line-height: 1.7; }
+.dirty-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--warning); margin-left: 8px; vertical-align: middle;
+}
+
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
+  .modal-sheet.log-preview { width: 100%; max-width: 100%; max-height: 92vh; }
+  .log-preview .modal-body { padding: 18px 16px; }
 }
 </style>
