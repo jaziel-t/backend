@@ -133,7 +133,10 @@ function onKeydown(e) {
         <div v-else class="bubble ai-bubble md-body" v-html="md.render(msg.content)"></div>
       </div>
       <div v-if="lastIntent" class="intent-hint">已识别为「{{ lastIntent }}」<span v-if="lastIntent === '排期' || lastIntent === '复盘'"> · 已按对应方式处理</span></div>
-      <div v-if="sending" class="ai-typing"><span></span><span></span><span></span></div>
+      <div v-if="sending" class="ai-typing">
+        <span class="typing-dots"><i></i><i></i><i></i></span>
+        <span class="typing-label">正在想</span>
+      </div>
     </div>
 
     <div v-if="error" class="ai-error">{{ error }}</div>
@@ -215,14 +218,32 @@ function onKeydown(e) {
   align-self: center; font-size: 11px; color: var(--primary);
   background: var(--primary-soft); padding: 4px 10px; border-radius: 12px;
 }
-.ai-typing { display: flex; gap: 4px; padding: 6px 2px; }
-.ai-typing span {
-  width: 6px; height: 6px; border-radius: 50%; background: var(--text-soft);
-  animation: blink 1.2s infinite;
+/* 思考态：点波依次起伏 + 文字微光扫过，比干等三点更有反馈感 */
+.ai-typing { display: flex; align-items: center; gap: 10px; padding: 2px 2px 4px; }
+.typing-dots { display: inline-flex; align-items: center; gap: 4px; height: 14px; }
+.typing-dots i {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--primary);
+  animation: dot-wave 1.1s var(--ease) infinite;
 }
-.ai-typing span:nth-child(2) { animation-delay: 0.2s; }
-.ai-typing span:nth-child(3) { animation-delay: 0.4s; }
-@keyframes blink { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+.typing-dots i:nth-child(1) { animation-delay: 0s; }
+.typing-dots i:nth-child(2) { animation-delay: 0.14s; }
+.typing-dots i:nth-child(3) { animation-delay: 0.28s; }
+@keyframes dot-wave {
+  0%, 60%, 100% { transform: translateY(0) scale(0.82); opacity: 0.38; }
+  30% { transform: translateY(-4px) scale(1.12); opacity: 1; }
+}
+.typing-label {
+  font-size: var(--fs-micro); font-weight: 500; letter-spacing: 0.02em;
+  background: linear-gradient(90deg, var(--text-faint) 20%, var(--primary) 50%, var(--text-faint) 80%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: label-shimmer 1.8s linear infinite;
+}
+@keyframes label-shimmer {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
 
 .ai-error { font-size: 12px; color: var(--danger); margin: 6px 2px; }
 
