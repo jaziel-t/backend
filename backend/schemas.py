@@ -295,6 +295,7 @@ class InstantLogBase(BaseModel):
     log_date: date
     title: str
     description: Optional[str] = None
+    category: Optional[str] = None
     logged_at: datetime
 
 
@@ -306,6 +307,7 @@ class InstantLogUpdate(BaseModel):
     log_date: Optional[date] = None
     title: Optional[str] = None
     description: Optional[str] = None
+    category: Optional[str] = None
     logged_at: Optional[datetime] = None
 
 
@@ -313,6 +315,25 @@ class InstantLogOut(ORMBase, InstantLogBase):
     id: str
     created_at: datetime
     updated_at: datetime
+
+
+class LogCategoryBase(BaseModel):
+    name: str
+    sort_order: int = 0
+
+
+class LogCategoryOut(ORMBase, LogCategoryBase):
+    id: str
+    created_at: datetime
+
+
+class LogCategorySyncItem(BaseModel):
+    name: str
+    sort_order: int = 0
+
+
+class LogCategorySyncRequest(BaseModel):
+    categories: List[LogCategorySyncItem] = []
 
 
 # ---------- Notion 同步 ----------

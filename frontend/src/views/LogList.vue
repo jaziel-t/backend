@@ -24,22 +24,59 @@ const syncing = ref(false)
 const syncMsg = ref('')
 const syncFailed = ref(false)
 
-const form = ref({ title: '', description: '', log_date: localDateKey(new Date()), log_time: localTimeKey(new Date()) })
+// 分类：关键词本身就是分类名，顺序即匹配优先级
+const categories = ref([])
+const activeCategory = ref('all')
+const showCategoryManager = ref(false)
+const categoryDraft = ref([])
+const newCategory = ref('')
+const categorySaving = ref(false)
+const categoryError = ref('')
+
+const form = ref({ title: '', description: '', category: null, log_date: localDateKey(new Date()), log_time: localTimeKey(new Date()) })
 const showForm = ref(false)
+const formCategoryTouched = ref(false)
 
 // 预览详情窗：点击卡片打开，窗内可直接编辑
 const preview = ref(null)
 const previewEditing = ref(false)
-const previewForm = ref({ title: '', description: '', log_date: '', log_time: '' })
+const previewForm = ref({ title: '', description: '', category: null, log_date: '', log_time: '' })
+const previewCategoryTouched = ref(false)
 
 const isToday = computed(() => selectedDate.value === localDateKey(new Date()))
 const isSearching = computed(() => keyword.value.trim().length > 0)
 const isAll = computed(() => view.value === 'all')
 
-// 全部模式下按日期分组（后端已按日期倒序返回）
-const groupedLogs = computed(() => {
+// 按配置顺序匹配标题，首个命中的关键词就是分类
+function autoCategory(title) {
+  const value = (title || '').toLowerCase()
+  for (const category of categories.value) {
+    const keyword = (category.name || '').trim().toLowerCase()
+    if (keyword && value.includes(keyword)) return category.name
+  }
+  return null
+}
+
+const categoryOptions = computed(() => [
+  { key: 'all', label: '全部', count: logs.value.length },
+  ...categories.value.map((c) => ({
+    key: c.name,
+    label: c.name,
+    count: logs.value.filter((log) => log.category === c.name).length,
+  })),
+  { key: '未分类', label: '未分类', count: logs.value.filter((log) => !log.category).length },
+])
+
+const filteredLogs = computed(() => {
+  if (activeCategory.value === 'all') return logs.value
+  if (activeCategory.value === '未分类') return logs.value.filter((log) => !log.category)
+  return logs.value.filter((log) => log.category === activeCategory.value)
+})
+
+// 按日期分组（后端已按日期倒序返回）
+function groupByDate(items) {
   const groups = []
-  for (const log of logs.value) {
+  for (const log of items) {
     let group = groups.find((g) => g.date === log.log_date)
     if (!group) {
       group = { date: log.log_date, items: [] }
@@ -48,13 +85,14 @@ const groupedLogs = computed(() => {
     group.items.push(log)
   }
   return groups
-})
+}
 
 // 统一渲染分组：全部模式按日期分组，其余模式单组
 const displayGroups = computed(() => {
-  if (isAll.value) return groupedLogs.value
-  if (isSearching.value) return [{ date: null, items: logs.value }]
-  return [{ date: selectedDate.value, items: logs.value }]
+  const items = filteredLogs.value
+  if (isAll.value) return groupByDate(items)
+  if (isSearching.value) return [{ date: null, items }]
+  return [{ date: selectedDate.value, items }]
 })
 
 let searchTimer = null
@@ -81,10 +119,78 @@ async function load() {
   }
 }
 
+async function loadCategories() {
+  try {
+    const { data } = await api.get('/logs/categories')
+    categories.value = data
+  } catch {
+    categories.value = []
+  }
+}
+
+// ---------- 分类配置 ----------
+function openCategoryManager() {
+  categoryDraft.value = categories.value.map((c) => c.name)
+  newCategory.value = ''
+  categoryError.value = ''
+  showCategoryManager.value = true
+}
+
+function addCategory() {
+  const name = newCategory.value.trim()
+  if (!name) return
+  if (categoryDraft.value.includes(name)) {
+    categoryError.value = `「${name}」已经配过了`
+    return
+  }
+  categoryDraft.value.push(name)
+  newCategory.value = ''
+  categoryError.value = ''
+}
+
+function moveCategory(index, delta) {
+  const target = index + delta
+  if (target < 0 || target >= categoryDraft.value.length) return
+  const list = [...categoryDraft.value]
+  const tmp = list[index]
+  list[index] = list[target]
+  list[target] = tmp
+  categoryDraft.value = list
+}
+
+function removeCategory(index) {
+  categoryDraft.value = categoryDraft.value.filter((_, i) => i !== index)
+}
+
+async function saveCategories() {
+  if (categorySaving.value) return
+  const names = categoryDraft.value.map((n) => n.trim()).filter(Boolean)
+  if (new Set(names).size !== names.length) {
+    categoryError.value = '关键词不能重复'
+    return
+  }
+  categorySaving.value = true
+  categoryError.value = ''
+  try {
+    const { data } = await api.put('/logs/categories', {
+      categories: names.map((name, index) => ({ name, sort_order: index })),
+    })
+    categories.value = data
+    showCategoryManager.value = false
+    activeCategory.value = 'all'
+    await load()
+  } catch (e) {
+    categoryError.value = e.response?.data?.detail || '保存失败，稍后再试'
+  } finally {
+    categorySaving.value = false
+  }
+}
+
 function switchView(v) {
   if (view.value === v) return
   view.value = v
   keyword.value = ''
+  activeCategory.value = 'all'
   if (searchTimer) clearTimeout(searchTimer)
   load()
 }
@@ -97,6 +203,7 @@ function clearKeyword() {
 
 // 输入关键词后防抖搜索，清空时立即恢复按日期查看
 watch(keyword, () => {
+  activeCategory.value = 'all'
   if (searchTimer) clearTimeout(searchTimer)
   if (!keyword.value.trim()) {
     load()
@@ -105,22 +212,38 @@ watch(keyword, () => {
   searchTimer = setTimeout(load, 300)
 })
 
+// 标题变化时，没手动改过分类就跟着重新匹配
+watch(() => form.value.title, (title) => {
+  if (!formCategoryTouched.value) form.value.category = autoCategory(title)
+})
+watch(() => previewForm.value.title, (title) => {
+  if (!previewCategoryTouched.value) previewForm.value.category = autoCategory(title)
+})
+
 function openForm(item = null) {
   editingId.value = item?.id || null
+  formCategoryTouched.value = false
   form.value = item
     ? {
         title: item.title,
         description: item.description || '',
+        category: item.category || null,
         log_date: item.log_date,
         log_time: localTimeKey(new Date(item.logged_at)),
       }
     : {
         title: '',
         description: '',
+        category: null,
         log_date: selectedDate.value,
         log_time: localTimeKey(new Date()),
       }
   showForm.value = true
+}
+
+function resetFormCategory() {
+  formCategoryTouched.value = false
+  form.value.category = autoCategory(form.value.title)
 }
 
 function fmtTime(value) {
@@ -131,6 +254,7 @@ function payloadFrom(f) {
   return {
     title: f.title.trim(),
     description: f.description.trim() || null,
+    category: f.category || null,
     log_date: f.log_date,
     logged_at: new Date(`${f.log_date}T${f.log_time}:00`).toISOString(),
   }
@@ -161,12 +285,19 @@ async function save() {
 function openPreview(log) {
   preview.value = log
   previewEditing.value = false
+  previewCategoryTouched.value = false
   previewForm.value = {
     title: log.title,
     description: log.description || '',
+    category: log.category || null,
     log_date: log.log_date,
     log_time: fmtTime(log.logged_at),
   }
+}
+
+function resetPreviewCategory() {
+  previewCategoryTouched.value = false
+  previewForm.value.category = autoCategory(previewForm.value.title)
 }
 
 function closePreview() {
@@ -236,8 +367,8 @@ function shiftDate(days) {
   load()
 }
 
-onMounted(() => {
-  load()
+onMounted(async () => {
+  await Promise.all([load(), loadCategories()])
   if (route.query.new === '1') openForm(null)
 })
 </script>
@@ -255,6 +386,19 @@ onMounted(() => {
     <div class="view-switch segmented" v-seg-thumb>
       <button :class="{ active: view === 'date' }" @click="switchView('date')">按日期</button>
       <button :class="{ active: view === 'all' }" @click="switchView('all')">全部记录</button>
+    </div>
+
+    <div v-if="isAll" class="category-bar">
+      <div class="category-chips">
+        <button
+          v-for="option in categoryOptions"
+          :key="option.key"
+          class="category-chip"
+          :class="{ active: activeCategory === option.key }"
+          @click="activeCategory = option.key"
+        >{{ option.label }} <span class="chip-count">{{ option.count }}</span></button>
+      </div>
+      <button class="text-action manage-cat" @click="openCategoryManager">管理分类</button>
     </div>
 
     <div class="search-bar">
@@ -275,7 +419,7 @@ onMounted(() => {
     </div>
 
     <div v-if="isSearching" class="hint">只按标题搜索，共 {{ logs.length }} 条结果。清空搜索框恢复原来的查看方式。</div>
-    <div v-else-if="isAll" class="hint">全部 {{ logs.length }} 条记录，按日期分组。点任意一条可查看详情并编辑。</div>
+    <div v-else-if="isAll" class="hint">全部 {{ logs.length }} 条记录，按日期分组。可以按分类筛选，点任意一条查看详情并编辑。</div>
     <div v-else class="hint">写复盘时，这天的记录会自动加到「完成事项」里，改完再保存。点「同步 Notion」会把当天笔记里的小标题拉成记录，重复点不会重复写入。</div>
     <div v-if="syncMsg" class="sync-msg" :class="{ failed: syncFailed }">{{ syncMsg }}</div>
 
@@ -287,6 +431,14 @@ onMounted(() => {
       <div class="field">
         <label>描述</label>
         <textarea v-model="form.description" rows="3" placeholder="做了什么、结果怎么样（可不填）"></textarea>
+      </div>
+      <div class="field">
+        <label>分类 <button type="button" class="text-action" @click="resetFormCategory">按标题重算</button></label>
+        <select v-model="form.category" class="select-input" @change="formCategoryTouched = true">
+          <option :value="null">未分类</option>
+          <option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option>
+        </select>
+        <div v-if="categories.length" class="field-tip">按标题自动匹配，也可以自己改。</div>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -320,7 +472,10 @@ onMounted(() => {
         @keydown.enter.prevent="openPreview(log)"
       >
         <div class="log-top">
-          <div class="log-time">{{ group.date ? fmtTime(log.logged_at) : `${log.log_date} · ${fmtTime(log.logged_at)}` }}</div>
+          <div class="log-meta">
+            <div class="log-time">{{ group.date ? fmtTime(log.logged_at) : `${log.log_date} · ${fmtTime(log.logged_at)}` }}</div>
+            <span class="cat-badge" :class="{ muted: !log.category }">{{ log.category || '未分类' }}</span>
+          </div>
           <div class="row-actions">
             <button class="text-action" @click.stop="openForm(log)">编辑</button>
             <button class="text-action danger" @click.stop="remove(log)">删</button>
@@ -343,6 +498,7 @@ onMounted(() => {
             <div class="modal-body">
               <template v-if="!previewEditing">
                 <div class="pv-date">{{ preview.log_date }} · {{ fmtTime(preview.logged_at) }}</div>
+                <div class="pv-cat">分类：{{ preview.category || '未分类' }}</div>
                 <div class="pv-title">{{ preview.title }}</div>
                 <div v-if="preview.description" class="pv-desc">{{ preview.description }}</div>
                 <div v-else class="pv-empty">（没有描述）</div>
@@ -355,6 +511,13 @@ onMounted(() => {
                 <div class="field">
                   <label>描述</label>
                   <textarea v-model="previewForm.description" rows="5" placeholder="做了什么、结果怎么样（可不填）"></textarea>
+                </div>
+                <div class="field">
+                  <label>分类 <button type="button" class="text-action" @click="resetPreviewCategory">按标题重算</button></label>
+                  <select v-model="previewForm.category" class="select-input" @change="previewCategoryTouched = true">
+                    <option :value="null">未分类</option>
+                    <option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option>
+                  </select>
                 </div>
                 <div class="form-grid">
                   <div class="field">
@@ -379,6 +542,44 @@ onMounted(() => {
                 <button class="btn" @click="previewEditing = false">取消</button>
                 <button class="btn btn-primary" :disabled="!previewForm.title.trim() || saving" @click="savePreview">{{ saving ? '保存中...' : '保存' }}</button>
               </template>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
+
+    <!-- 分类配置弹窗：关键词就是分类名，顺序即匹配优先级 -->
+    <Teleport to="body">
+      <transition name="modal">
+        <div v-if="showCategoryManager" class="modal-mask" @click.self="showCategoryManager = false">
+          <div class="modal-sheet dialog" role="dialog" aria-modal="true" aria-label="管理分类">
+            <div class="modal-head">
+              <div class="modal-title">管理分类</div>
+              <button class="modal-close" @click="showCategoryManager = false" aria-label="关闭">×</button>
+            </div>
+            <div class="modal-body">
+              <div class="cat-tip">关键词就是分类名。从上到下匹配标题，命中第一个就归到该类，没命中归「未分类」。保存后会重新分类所有记录。</div>
+              <div class="cat-list">
+                <div v-for="(name, index) in categoryDraft" :key="index" class="cat-row">
+                  <span class="cat-index">{{ index + 1 }}</span>
+                  <input v-model="categoryDraft[index]" class="cat-input" maxlength="50" placeholder="关键词" />
+                  <div class="row-actions">
+                    <button class="text-action" :disabled="index === 0" @click="moveCategory(index, -1)">上移</button>
+                    <button class="text-action" :disabled="index === categoryDraft.length - 1" @click="moveCategory(index, 1)">下移</button>
+                    <button class="text-action danger" @click="removeCategory(index)">删</button>
+                  </div>
+                </div>
+              </div>
+              <div v-if="!categoryDraft.length" class="cat-empty">还没配关键词，在下面加一个试试。</div>
+              <div class="cat-add">
+                <input v-model="newCategory" class="cat-input" maxlength="50" placeholder="新关键词，比如：随访" @keydown.enter.prevent="addCategory" />
+                <button class="btn" @click="addCategory">添加</button>
+              </div>
+              <div v-if="categoryError" class="load-error">{{ categoryError }}</div>
+            </div>
+            <div class="modal-foot">
+              <button class="btn" @click="showCategoryManager = false">取消</button>
+              <button class="btn btn-primary" :disabled="categorySaving" @click="saveCategories">{{ categorySaving ? '保存中...' : '保存并重分类' }}</button>
             </div>
           </div>
         </div>
@@ -444,6 +645,80 @@ onMounted(() => {
   font-size: 12px; color: var(--text-soft); line-height: 1.5;
   margin-bottom: 16px;
 }
+
+/* 全部记录：分类筛选 */
+.category-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.category-chips {
+  display: flex; gap: 6px; flex: 1; min-width: 0;
+  overflow-x: auto; padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.category-chips::-webkit-scrollbar { display: none; }
+.category-chip {
+  flex-shrink: 0; white-space: nowrap;
+  padding: 6px 11px; border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  background: var(--surface); color: var(--text-soft);
+  box-shadow: var(--shadow-sm);
+}
+.category-chip.active { background: var(--primary-soft); color: var(--primary); }
+.chip-count {
+  font-size: 11px; margin-left: 3px;
+  color: var(--text-faint); font-variant-numeric: tabular-nums;
+}
+.category-chip.active .chip-count { color: var(--primary); }
+.manage-cat { flex-shrink: 0; font-size: 13px; }
+
+/* 分类选择 */
+.field label { display: flex; align-items: center; gap: 8px; }
+.select-input {
+  width: 100%; box-sizing: border-box;
+  border: 1px solid var(--separator); border-radius: 10px;
+  padding: 8px 11px; font-size: 14px;
+  background: var(--surface); color: var(--text); outline: none;
+}
+.select-input:focus { border-color: var(--primary); }
+.field-tip { font-size: 11px; color: var(--text-faint); margin-top: 5px; }
+
+/* 卡片分类标签 */
+.log-meta { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.cat-badge {
+  flex-shrink: 0; font-size: 11px; font-weight: 600;
+  color: var(--primary); background: var(--primary-soft);
+  padding: 3px 8px; border-radius: 8px;
+}
+.cat-badge.muted { color: var(--text-soft); background: var(--surface-2); }
+.pv-cat { font-size: 12px; color: var(--text-soft); margin-top: 5px; }
+
+/* 分类配置弹窗 */
+.cat-tip {
+  font-size: 12px; line-height: 1.6; color: var(--text-soft);
+  background: var(--surface-2); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 12px;
+}
+.cat-list { display: flex; flex-direction: column; gap: 7px; }
+.cat-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.cat-index {
+  flex-shrink: 0; width: 18px; text-align: center;
+  font-size: 12px; font-weight: 700; color: var(--text-faint);
+}
+.cat-input {
+  flex: 1; min-width: 100px; box-sizing: border-box;
+  border: 1px solid var(--separator); border-radius: 9px;
+  padding: 7px 10px; font-size: 14px;
+  background: var(--surface); color: var(--text); outline: none;
+}
+.cat-input:focus { border-color: var(--primary); }
+.cat-row .row-actions { margin-left: auto; }
+.text-action:disabled { opacity: 0.35; }
+.cat-empty { font-size: 12px; color: var(--text-faint); padding: 6px 2px; }
+.cat-add { display: flex; gap: 8px; margin-top: 12px; }
+.cat-add .btn { flex-shrink: 0; }
 .form-card { animation: rise 0.22s ease; margin-bottom: 18px; }
 @keyframes rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from models import InstantLog, NotionSyncState
+from routers.logs import _match_category, _ordered_categories
 from schemas import NotionSyncRequest, NotionSyncResult
 
 router = APIRouter(prefix="/api/notion", tags=["Notion 同步"])
@@ -158,6 +159,7 @@ def sync_notion(payload: NotionSyncRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=502, detail=f"读取日期页失败：{exc}")
 
     items = parse_day_items(day_blocks)
+    categories = _ordered_categories(db)
     created = 0
     skipped = 0
     for item in items:
@@ -181,6 +183,7 @@ def sync_notion(payload: NotionSyncRequest, db: Session = Depends(get_db)):
             log_date=target,
             title=item["title"][:200],
             description="\n".join(item["lines"]) or None,
+            category=_match_category(item["title"], categories),
             logged_at=logged_at,
         )
         db.add(log)

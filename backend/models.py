@@ -130,6 +130,16 @@ class Schedule(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())
 
 
+class LogCategory(Base):
+    """即时记录分类：关键词本身就是分类名，按 sort_order 决定匹配优先级"""
+    __tablename__ = "log_categories"
+
+    id = uuid_column()
+    name = Column(String(50), nullable=False, unique=True, index=True)
+    sort_order = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at = ts_column()
+
+
 class InstantLog(Base):
     """即时记录：随手记下今天做了什么，写复盘时并入完成事项"""
     __tablename__ = "instant_logs"
@@ -138,6 +148,8 @@ class InstantLog(Base):
     log_date = Column(Date, nullable=False, index=True)
     title = Column(String(200), nullable=False)
     description = Column(Text, nullable=True)
+    # 按标题关键词匹配出来的分类；没命中就是 None，前端显示「未分类」
+    category = Column(String(50), nullable=True)
     logged_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now())
     created_at = ts_column()
     updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now(), onupdate=func.now())

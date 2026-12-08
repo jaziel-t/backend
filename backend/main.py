@@ -24,6 +24,9 @@ def ensure_schema():
         "checkins": {
             "task_id": id_type,
         },
+        "instant_logs": {
+            "category": "VARCHAR(50)",
+        },
     }
     with engine.begin() as conn:
         for table, columns in extras.items():
