@@ -602,7 +602,7 @@ onMounted(async () => {
 .sync-msg {
   font-size: 12px; line-height: 1.5; margin: -6px 0 14px;
   color: var(--success); background: var(--success-soft);
-  padding: 8px 11px; border-radius: 10px;
+  padding: 8px 11px; border-radius: var(--radius-sm);
 }
 .sync-msg.failed { color: var(--danger); background: var(--danger-soft); }
 .date-bar {
@@ -610,7 +610,7 @@ onMounted(async () => {
   margin-bottom: 12px;
 }
 .date-arrow {
-  flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px;
+  flex-shrink: 0; width: 32px; height: 32px; border-radius: var(--radius-pill);
   background: var(--surface); color: var(--text-soft);
   display: flex; align-items: center; justify-content: center;
   box-shadow: var(--shadow-sm);
@@ -618,14 +618,14 @@ onMounted(async () => {
 .date-arrow svg { width: 15px; height: 15px; }
 .date-input {
   flex: 1; min-width: 0;
-  border: 1px solid var(--separator); border-radius: 10px;
+  border: 1px solid var(--separator); border-radius: var(--radius-input);
   padding: 7px 10px; font-size: 14px; font-weight: 600;
   background: var(--surface); color: var(--text); outline: none;
 }
 .date-tag {
   flex-shrink: 0; font-size: 11px; font-weight: 600;
   color: var(--primary); background: var(--primary-soft);
-  padding: 4px 9px; border-radius: 9px;
+  padding: 4px 9px; border-radius: var(--radius-pill);
 }
 .search-bar {
   display: flex; align-items: center; gap: 8px;
@@ -634,11 +634,11 @@ onMounted(async () => {
 .search-icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-soft); }
 .search-input {
   flex: 1; min-width: 0;
-  border: 1px solid var(--separator); border-radius: 10px;
+  border: 1px solid var(--separator); border-radius: var(--radius-input);
   padding: 8px 11px; font-size: 14px;
   background: var(--surface); color: var(--text); outline: none;
 }
-.search-input:focus { border-color: var(--primary); background: var(--surface); }
+.search-input:focus { border-color: var(--link); background: var(--surface); }
 .search-input::-webkit-search-cancel-button { display: none; }
 .search-clear {
   flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
@@ -663,7 +663,7 @@ onMounted(async () => {
 .category-chips::-webkit-scrollbar { display: none; }
 .category-chip {
   flex-shrink: 0; white-space: nowrap;
-  padding: 6px 11px; border-radius: 10px;
+  padding: 6px 11px; border-radius: var(--radius-pill);
   font-size: 13px; font-weight: 600;
   background: var(--surface); color: var(--text-soft);
   box-shadow: var(--shadow-sm);
@@ -680,11 +680,11 @@ onMounted(async () => {
 .field label { display: flex; align-items: center; gap: 8px; }
 .select-input {
   width: 100%; box-sizing: border-box;
-  border: 1px solid var(--separator); border-radius: 10px;
+  border: 1px solid var(--separator); border-radius: var(--radius-input);
   padding: 8px 11px; font-size: 14px;
   background: var(--surface); color: var(--text); outline: none;
 }
-.select-input:focus { border-color: var(--primary); }
+.select-input:focus { border-color: var(--link); }
 .field-tip { font-size: 11px; color: var(--text-faint); margin-top: 5px; }
 
 /* 卡片分类标签 */
@@ -692,7 +692,7 @@ onMounted(async () => {
 .cat-badge {
   flex-shrink: 0; font-size: 11px; font-weight: 600;
   color: var(--primary); background: var(--primary-soft);
-  padding: 3px 8px; border-radius: 8px;
+  padding: 3px 8px; border-radius: var(--radius-pill);
 }
 .cat-badge.muted { color: var(--text-soft); background: var(--surface-2); }
 .pv-cat { font-size: 12px; color: var(--text-soft); margin-top: 5px; }
@@ -700,7 +700,7 @@ onMounted(async () => {
 /* 分类配置弹窗 */
 .cat-tip {
   font-size: 12px; line-height: 1.6; color: var(--text-soft);
-  background: var(--surface-2); border-radius: 10px;
+  background: var(--surface-2); border-radius: var(--radius-sm);
   padding: 10px 12px; margin-bottom: 12px;
 }
 .cat-list { display: flex; flex-direction: column; gap: 7px; }
@@ -709,15 +709,15 @@ onMounted(async () => {
 }
 .cat-index {
   flex-shrink: 0; width: 18px; text-align: center;
-  font-size: 12px; font-weight: 700; color: var(--text-faint);
+  font-size: 12px; font-weight: 600; color: var(--text-faint);
 }
 .cat-input {
   flex: 1; min-width: 100px; box-sizing: border-box;
-  border: 1px solid var(--separator); border-radius: 9px;
+  border: 1px solid var(--separator); border-radius: var(--radius-input);
   padding: 7px 10px; font-size: 14px;
   background: var(--surface); color: var(--text); outline: none;
 }
-.cat-input:focus { border-color: var(--primary); }
+.cat-input:focus { border-color: var(--link); }
 .cat-row .row-actions { margin-left: auto; }
 .text-action:disabled { opacity: 0.35; }
 .cat-empty { font-size: 12px; color: var(--text-faint); padding: 6px 2px; }
@@ -731,7 +731,7 @@ onMounted(async () => {
 .row-actions { display: flex; gap: 5px; flex-shrink: 0; }
 .log-card { padding: 14px 16px; }
 .log-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.log-time { font-size: 12px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.log-time { font-size: 12px; font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; }
 .log-title { font-size: 16px; font-weight: 600; margin-top: 7px; line-height: 1.4; }
 .log-desc { font-size: 13px; color: var(--text-soft); margin-top: 6px; white-space: pre-wrap; line-height: 1.6; }
 
@@ -739,14 +739,14 @@ onMounted(async () => {
 .log-group { margin-bottom: 18px; }
 .group-date {
   display: flex; align-items: center; gap: 8px;
-  font-size: 13px; font-weight: 700; color: var(--text-soft);
+  font-size: 13px; font-weight: 600; color: var(--text-soft);
   margin-bottom: 9px; padding-left: 2px;
 }
 .group-date .date-tag { font-size: 10px; }
 
 /* 预览内容样式（弹窗外壳与动效已在全局 style.css 统一） */
 .pv-date { font-size: 12px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.pv-title { font-size: 18px; font-weight: 700; margin-top: 8px; line-height: 1.4; }
+.pv-title { font-size: 18px; font-weight: 600; margin-top: 8px; line-height: 1.4; }
 .pv-desc { font-size: 14px; color: var(--text); margin-top: 12px; white-space: pre-wrap; line-height: 1.7; }
 .pv-empty { font-size: 13px; color: var(--text-faint); margin-top: 12px; }
 

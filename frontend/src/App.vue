@@ -108,10 +108,11 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   display: flex;
   align-items: center;
   gap: 9px;
+  font-family: var(--font-display);
   font-weight: 600;
-  font-size: 16px;
+  font-size: 19px;
   white-space: nowrap;
-  letter-spacing: -0.3px;
+  letter-spacing: 0.228px;
 }
 
 .brand-mark {
@@ -120,12 +121,12 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   justify-content: center;
   width: 29px;
   height: 29px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .brand-name {
@@ -148,29 +149,29 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-soft);
-  background: var(--surface);
+  background: transparent;
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
-  transition: color var(--dur-2) ease, transform var(--dur-2) var(--ease), background var(--dur-2) ease;
+  box-shadow: none;
+  transition: color var(--dur-2) ease, background var(--dur-2) ease;
 }
 .theme-toggle svg { width: 16px; height: 16px; }
-.theme-toggle:hover { color: var(--text); transform: translateY(-1px); }
-.theme-toggle:active { transform: translateY(1px); }
+.theme-toggle:hover { color: var(--text); background: var(--hover-bg); }
+.theme-toggle:active { background: var(--hover-bg-strong); }
 
 .nav-indicator {
   position: absolute;
   top: 2px;
   bottom: 2px;
   left: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border);
+  box-shadow: 0 0 0 1px var(--border);
+  border: none;
   pointer-events: none;
   transition: transform var(--dur-2) var(--ease), width var(--dur-2) var(--ease), opacity var(--dur-2) ease;
 }
@@ -178,10 +179,10 @@ onUnmounted(() => window.removeEventListener('resize', syncIndicator))
 .nav a.nav-link {
   position: relative;
   z-index: 1;
-  padding: 7px 16px;
-  border-radius: 7px;
-  font-size: 13px;
-  font-weight: 500;
+  padding: 6px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 400;
   color: var(--text-soft);
   white-space: nowrap;
   transition: color var(--dur-2) ease;

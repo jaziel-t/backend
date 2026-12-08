@@ -206,7 +206,7 @@ function onKeydown(e) {
 .ai-msg.user { justify-content: flex-end; }
 .ai-msg.assistant { justify-content: flex-start; }
 .bubble {
-  max-width: 88%; padding: 9px 12px; border-radius: 14px;
+  max-width: 88%; padding: 9px 12px; border-radius: var(--radius-sm);
   font-size: 13px; line-height: 1.5; word-break: break-word;
 }
 .user-bubble { background: var(--primary-soft); color: var(--text); border-bottom-right-radius: 4px; }
@@ -216,7 +216,7 @@ function onKeydown(e) {
 
 .intent-hint {
   align-self: center; font-size: 11px; color: var(--primary);
-  background: var(--primary-soft); padding: 4px 10px; border-radius: 12px;
+  background: var(--primary-soft); padding: 4px 10px; border-radius: var(--radius-sm);
 }
 /* 思考态：点波依次起伏 + 文字微光扫过，比干等三点更有反馈感 */
 .ai-typing { display: flex; align-items: center; gap: 10px; padding: 2px 2px 4px; }
@@ -258,7 +258,7 @@ function onKeydown(e) {
 .draft-tools button { font-size: 12px; color: var(--primary); }
 .draft-item {
   display: flex; gap: 10px; align-items: flex-start;
-  padding: 10px; border-radius: 12px; background: var(--surface-2);
+  padding: 10px; border-radius: var(--radius-sm); background: var(--surface-2);
   margin-bottom: 8px;
 }
 .draft-item.unchecked { opacity: 0.5; }
@@ -286,7 +286,7 @@ function onKeydown(e) {
 .draft-reason { font-size: 11px; color: var(--text-soft); line-height: 1.4; }
 .draft-sched { display: flex; align-items: center; gap: 8px; }
 .draft-slot {
-  border: 1px solid var(--separator); border-radius: 8px;
+  border: 1px solid var(--separator); border-radius: var(--radius-input);
   padding: 3px 8px; font-size: 12px; background: var(--surface); color: var(--text);
   outline: none;
 }
@@ -297,13 +297,13 @@ function onKeydown(e) {
 .ai-input-row { display: flex; gap: 8px; margin-top: 10px; }
 .ai-input {
   flex: 1; min-width: 0;
-  border: 1px solid var(--separator); border-radius: 12px;
+  border: 1px solid var(--separator); border-radius: var(--radius-sm);
   padding: 10px 12px; font-size: 16px; background: var(--surface-2);
   outline: none;
 }
 .ai-input:focus { border-color: var(--primary); background: var(--surface); }
 .ai-send {
-  flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px;
+  flex-shrink: 0; width: 38px; height: 38px; border-radius: var(--radius-sm);
   background: var(--btn-primary-bg); color: var(--on-primary);
   border: 1px solid var(--btn-primary-border);
   display: flex; align-items: center; justify-content: center;

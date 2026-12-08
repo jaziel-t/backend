@@ -190,7 +190,7 @@ async function save() {
   border-bottom: 0.5px solid var(--separator);
 }
 .intro-icon {
-  flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px;
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: var(--radius-xs);
   background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
 }
@@ -208,7 +208,7 @@ async function save() {
   background: var(--btn-bg);
   border: 1px solid var(--border);
   box-shadow: var(--btn-shadow);
-  padding: 6px 10px; border-radius: 8px;
+  padding: 6px 10px; border-radius: var(--radius-xs);
   text-align: left; line-height: 1.4;
   transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
@@ -229,7 +229,7 @@ async function save() {
 .push-card { margin-top: 14px; }
 .push-head { display: flex; align-items: center; gap: 11px; }
 .push-icon {
-  flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px;
+  flex-shrink: 0; width: 32px; height: 32px; border-radius: var(--radius-pill);
   background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
 }
@@ -241,7 +241,7 @@ async function save() {
 .switch {
   flex-shrink: 0; width: 44px; height: 26px; border-radius: var(--radius-pill);
   background: var(--surface-2); border: 1px solid var(--border);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: none;
   padding: 2px; display: flex; align-items: center;
   transition: background var(--dur-2) var(--ease);
 }
@@ -264,14 +264,14 @@ async function save() {
 .time-chip {
   font-size: 12px; font-weight: 500; color: var(--text);
   background: var(--surface-2); border: 1px solid var(--border);
-  padding: 4px 9px; border-radius: var(--radius-xs);
+  padding: 4px 9px; border-radius: var(--radius-pill);
 }
 .time-chip.sent { color: var(--on-primary); background: var(--success); border-color: var(--success); }
 
 .push-warn {
   font-size: 12px; color: var(--warning); line-height: 1.5;
   background: var(--warning-soft); padding: 9px 11px;
-  border-radius: var(--radius-xs); margin-top: 13px;
+  border-radius: var(--radius); margin-top: 13px;
 }
 
 .push-footer {

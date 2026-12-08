@@ -334,7 +334,7 @@ async function remove() {
 
 .merged-notice {
   font-size: 12px; font-weight: 600; color: var(--success);
-  background: var(--success-soft); border-radius: 10px;
+  background: var(--success-soft); border-radius: var(--radius-xs);
   padding: 9px 12px; margin-bottom: 14px;
 }
 .form-actions {
@@ -350,12 +350,12 @@ async function remove() {
   to { opacity: 1; transform: translateY(0); }
 }
 .plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.plan-title { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+.plan-title { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
 .plan-msg { font-size: 13px; padding: 10px 0; }
 .plan-error { font-size: 12px; color: var(--danger); padding: 8px 0; }
 .plan-item {
   display: flex; gap: 10px; align-items: flex-start;
-  padding: 11px; border-radius: 12px; background: var(--surface-2);
+  padding: 11px; border-radius: var(--radius-sm); background: var(--surface-2);
   margin-bottom: 9px;
 }
 .plan-item.unchecked { opacity: 0.5; }
@@ -378,13 +378,13 @@ async function remove() {
 .plan-title-input:focus { border-bottom-color: var(--primary); }
 .plan-meta { display: flex; gap: 8px; }
 .plan-kind {
-  border: 1px solid var(--separator); border-radius: 8px;
+  border: 1px solid var(--separator); border-radius: var(--radius-input);
   padding: 4px 8px; font-size: 12px; background: var(--surface); color: var(--text);
   outline: none;
 }
 .plan-date {
   flex: 1; min-width: 0;
-  border: 1px solid var(--separator); border-radius: 8px;
+  border: 1px solid var(--separator); border-radius: var(--radius-input);
   padding: 4px 8px; font-size: 12px; background: var(--surface); color: var(--text-soft);
   outline: none;
 }

@@ -205,7 +205,7 @@ onMounted(load)
 .w-stat-label { font-size: 13px; font-weight: 600; color: var(--text-soft); }
 .goal-count { color: var(--success); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .goal-add {
-  flex-shrink: 0; width: 24px; height: 24px; border-radius: 8px;
+  flex-shrink: 0; width: 24px; height: 24px; border-radius: var(--radius-xs);
   background: var(--btn-bg); color: var(--text-soft);
   border: 1px solid var(--border);
   display: flex; align-items: center; justify-content: center;
@@ -231,8 +231,8 @@ onMounted(load)
 .goal-check.checked svg { opacity: 1; animation: check-pop var(--dur-3) var(--ease-out); }
 .goal-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .goal-item.done .goal-title { text-decoration: line-through; color: var(--text-soft); }
-.goal-badge { flex-shrink: 0; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: var(--surface-2); color: var(--text-soft); }
-.goal-del { flex-shrink: 0; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; color: #c7c7cc; }
+.goal-badge { flex-shrink: 0; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-xs); background: var(--surface-2); color: var(--text-soft); }
+.goal-del { flex-shrink: 0; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; color: var(--text-faint); }
 .goal-del svg { width: 12px; height: 12px; }
 
 .picker-mask {
@@ -250,7 +250,7 @@ onMounted(load)
   box-shadow: var(--shadow-lg);
 }
 .picker-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 18px 12px; border-bottom: 0.5px solid var(--separator); }
-.picker-title { font-size: 17px; font-weight: 700; color: var(--text); }
+.picker-title { font-size: 17px; font-weight: 600; color: var(--text); }
 .picker-sub { font-size: 12px; color: var(--text-soft); margin-top: 3px; }
 .picker-close { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--btn-bg); color: var(--text-soft); border: 1px solid var(--border); box-shadow: var(--btn-shadow); font-size: 20px; line-height: 1; transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
 .picker-close:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
@@ -260,8 +260,8 @@ onMounted(load)
 .picker-error { font-size: 12px; color: var(--danger); padding: 8px 0; }
 .picker-group { margin-top: 12px; }
 .picker-group-title { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-soft); margin-bottom: 7px; }
-.picker-group-title span { font-size: 11px; font-weight: 600; color: var(--primary); background: var(--primary-soft); padding: 1px 7px; border-radius: 9px; }
-.picker-item { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px; border-radius: 11px; background: var(--surface-2); text-align: left; }
+.picker-group-title span { font-size: 11px; font-weight: 600; color: var(--primary); background: var(--primary-soft); padding: 1px 7px; border-radius: var(--radius-xs); }
+.picker-item { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px; border-radius: var(--radius-sm); background: var(--surface-2); text-align: left; }
 .picker-item:disabled { opacity: 0.5; }
 .picker-item:active { background: var(--primary-soft); }
 .picker-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--text-faint); }
@@ -269,14 +269,14 @@ onMounted(load)
 .picker-item .picker-badge { color: var(--text-soft); }
 .picker-empty { font-size: 12px; color: var(--text-soft); padding: 8px 2px; }
 .picker-foot { padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); border-top: 0.5px solid var(--separator); }
-.picker-cancel { width: 100%; min-height: 40px; border-radius: 11px; background: var(--btn-bg); color: var(--text); border: 1px solid var(--border); box-shadow: var(--btn-shadow); font-size: 13px; font-weight: 600; transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
+.picker-cancel { width: 100%; min-height: 40px; border-radius: var(--radius-sm); background: var(--btn-bg); color: var(--text); border: 1px solid var(--border); box-shadow: var(--btn-shadow); font-size: 13px; font-weight: 600; transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
 .picker-cancel:hover { transform: translateY(-1px); box-shadow: var(--btn-shadow-hover); }
 .picker-cancel:active { transform: translateY(1px); box-shadow: var(--btn-shadow-active); }
 .picker-cancel:disabled { opacity: 0.5; transform: none; box-shadow: var(--shadow-xs); }
 
 @media (max-width: 640px) {
-  .week-goal-widget { padding: 15px; border-radius: 18px; min-height: 134px; }
+  .week-goal-widget { padding: 15px; border-radius: var(--radius); min-height: 134px; }
   .picker-mask { align-items: flex-end; }
-  .picker-sheet { width: 100%; max-height: 78vh; border-radius: 20px 20px 0 0; }
+  .picker-sheet { width: 100%; max-height: 78vh; border-radius: var(--radius) var(--radius) 0 0; }
 }
 </style>

@@ -195,7 +195,7 @@ onMounted(load)
 
 .progress-pct {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primary);
   letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
@@ -211,7 +211,7 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.4px;
   margin: 26px 0 12px;
   padding-left: 2px;

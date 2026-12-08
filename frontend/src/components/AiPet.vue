@@ -135,7 +135,7 @@ onUnmounted(() => {
   background: var(--surface-3);
 }
 .pet-avatar {
-  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: var(--radius-xs); flex-shrink: 0;
   background: var(--primary);
   color: var(--on-primary); display: flex; align-items: center; justify-content: center;
 }

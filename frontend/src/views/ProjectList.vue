@@ -316,7 +316,7 @@ onMounted(() => {
 
 .form-title {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.3px;
   margin-bottom: 18px;
 }
@@ -391,7 +391,7 @@ onMounted(() => {
   font-size: 12px;
   font-weight: 600;
   padding: 4px 20px 4px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-xs);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 5px center;
@@ -400,7 +400,7 @@ onMounted(() => {
 .status-select:active { opacity: 0.7; }
 
 /* 预览内容样式（弹窗外壳与动效已在全局 style.css 统一） */
-.pv-title { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.4; }
+.pv-title { font-size: 19px; font-weight: 600; letter-spacing: -0.3px; line-height: 1.4; }
 .pv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; }
 .pv-desc { font-size: 14px; color: var(--text); margin-top: 14px; white-space: pre-wrap; line-height: 1.7; }
 .pv-empty { font-size: 13px; color: var(--text-faint); margin-top: 14px; }

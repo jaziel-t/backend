@@ -515,7 +515,7 @@ onMounted(() => {
 /* 打卡 */
 .checkin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-bottom: 16px; }
 .ci-stat { text-align: center; padding: 16px 8px; margin-bottom: 0; }
-.ci-num { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ci-num { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; line-height: 1; font-variant-numeric: tabular-nums; }
 .ci-num.orange { color: var(--warning); }
 .ci-num.blue { color: var(--primary); }
 .ci-num.green { color: var(--success); }
@@ -539,7 +539,7 @@ onMounted(() => {
 
 /* 预览内容样式（弹窗外壳与动效已在全局 style.css 统一） */
 .pv-date { font-size: 12px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.pv-title { font-size: 18px; font-weight: 700; margin-top: 4px; line-height: 1.4; }
+.pv-title { font-size: 18px; font-weight: 600; margin-top: 4px; line-height: 1.4; }
 .pv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; }
 .pv-desc { font-size: 14px; color: var(--text); margin-top: 12px; white-space: pre-wrap; line-height: 1.7; }
 .pv-empty { font-size: 13px; color: var(--text-faint); margin-top: 12px; }

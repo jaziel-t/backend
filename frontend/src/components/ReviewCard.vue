@@ -140,7 +140,7 @@ async function save() {
 
 .r-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .r-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
-.chevron { flex-shrink: 0; width: 16px; height: 16px; color: #c7c7cc; }
+.chevron { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-faint); }
 .r-tags { display: flex; gap: 7px; margin-top: 10px; }
 .r-section { margin-top: 16px; padding-top: 14px; border-top: 0.5px solid var(--separator); }
 .r-section:first-of-type { border-top: none; padding-top: 0; }
@@ -148,7 +148,7 @@ async function save() {
 
 /* 预览内容样式（弹窗外壳与动效已在全局 style.css 统一） */
 .pv-date { font-size: 12px; font-weight: 600; color: var(--text-soft); }
-.pv-title { font-size: 18px; font-weight: 700; margin-top: 6px; line-height: 1.4; }
+.pv-title { font-size: 18px; font-weight: 600; margin-top: 6px; line-height: 1.4; }
 .pv-tags { margin-top: 10px; }
 .pv-section { margin-top: 16px; padding-top: 14px; border-top: 0.5px solid var(--separator); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }

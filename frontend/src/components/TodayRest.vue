@@ -77,13 +77,13 @@ function onMark() {
   transition: background 0.2s, box-shadow 0.2s;
 }
 .rest-light.on { background: var(--success); border-color: var(--success); box-shadow: var(--shadow-xs); }
-.rest-num { font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.rest-num { font-size: 32px; font-weight: 600; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
 .rest-num span { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-left: 3px; }
 .rest-next { font-size: 12px; color: var(--text-soft); margin-top: 6px; font-weight: 500; }
 .rest-tips { font-size: 12px; color: var(--primary); font-weight: 500; margin-top: 4px; }
 .rest-enable, .rest-mark {
   min-height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-xs);
   font-size: 12px;
   font-weight: 600;
   margin-top: 9px;
@@ -110,7 +110,7 @@ function onMark() {
 .rest-note { font-size: 10px; color: var(--text-soft); line-height: 1.35; margin-top: 8px; }
 
 @media (max-width: 640px) {
-  .rest-widget { padding: 15px; border-radius: 18px; min-height: 134px; }
+  .rest-widget { padding: 15px; border-radius: var(--radius); min-height: 134px; }
   .rest-lights { gap: 5px; }
   .rest-enable, .rest-mark { min-height: 40px; }
 }

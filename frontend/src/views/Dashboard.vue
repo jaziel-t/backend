@@ -193,7 +193,7 @@ watch(dataVersion, () => onAiApplied())
 }
 
 .greeting { font-size: 15px; color: var(--text-soft); font-weight: 500; }
-.dash-title { margin: 2px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.15; }
+.dash-title { margin: 2px 0 4px; font-size: 34px; font-weight: 600; letter-spacing: -0.8px; line-height: 1.15; }
 .dash-date { font-size: 13px; color: var(--text-soft); }
 
 .quick-menu-wrap { position: relative; margin-top: 6px; }
@@ -223,7 +223,7 @@ watch(dataVersion, () => onAiApplied())
   background: var(--surface);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-radius: 16px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
   padding: 5px;
@@ -238,7 +238,7 @@ watch(dataVersion, () => onAiApplied())
   width: 100%;
   text-align: left;
   padding: 9px 10px;
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   transition: background 0.14s;
 }
 .quick-menu-item:hover { background: var(--hover-bg); }
@@ -246,7 +246,7 @@ watch(dataVersion, () => onAiApplied())
 
 .qm-icon {
   flex-shrink: 0;
-  width: 34px; height: 34px; border-radius: 9px;
+  width: 34px; height: 34px; border-radius: var(--radius-xs);
   display: flex; align-items: center; justify-content: center;
   background: var(--surface-2);
   color: var(--text);
@@ -256,7 +256,7 @@ watch(dataVersion, () => onAiApplied())
 .qm-text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px; }
 .qm-label { font-size: 14px; font-weight: 600; color: var(--text); }
 .qm-hint { font-size: 11px; color: var(--text-soft); }
-.qm-arrow { flex-shrink: 0; width: 14px; height: 14px; color: #c7c7cc; }
+.qm-arrow { flex-shrink: 0; width: 14px; height: 14px; color: var(--text-faint); }
 
 .menu-enter-active { transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
 .menu-leave-active { transition: opacity 0.12s ease, transform 0.14s ease; }
@@ -296,7 +296,7 @@ watch(dataVersion, () => onAiApplied())
 }
 
 .w-icon {
-  width: 25px; height: 25px; border-radius: 7px;
+  width: 25px; height: 25px; border-radius: var(--radius-xs);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   background: var(--surface-2);
   color: var(--text-soft);
@@ -311,7 +311,7 @@ watch(dataVersion, () => onAiApplied())
 }
 .w-hero-left { flex: 1; }
 .hero-num {
-  font-size: 64px; font-weight: 700; line-height: 1;
+  font-size: 64px; font-weight: 600; line-height: 1;
   letter-spacing: -3px; color: var(--text); margin-top: 6px;
   font-variant-numeric: tabular-nums;
 }
@@ -323,7 +323,7 @@ watch(dataVersion, () => onAiApplied())
 .heat-cell-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
 .heat-cell {
   width: 100%; aspect-ratio: 1; max-width: 26px;
-  border-radius: 7px; background: var(--track);
+  border-radius: var(--radius-xs); background: var(--track);
 }
 .heat-cell.active { background: var(--warning); }
 .heat-day { font-size: 10px; color: var(--text-soft); }
@@ -357,7 +357,7 @@ watch(dataVersion, () => onAiApplied())
 .project-list { display: flex; flex-direction: column; gap: 11px; }
 .project-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 500; }
 .project-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.project-item-tag { font-size: 11px; font-weight: 600; color: var(--danger); background: var(--danger-soft); padding: 2px 8px; border-radius: 10px; flex-shrink: 0; }
+.project-item-tag { font-size: 11px; font-weight: 600; color: var(--danger); background: var(--danger-soft); padding: 2px 8px; border-radius: var(--radius-xs); flex-shrink: 0; }
 
 /* 平板与手机：回退成单列纵向排布，卡片撑满屏宽 */
 @media (max-width: 900px) {
@@ -372,7 +372,7 @@ watch(dataVersion, () => onAiApplied())
 }
 
 @media (max-width: 640px) {
-  .widget { padding: 15px; border-radius: 18px; }
+  .widget { padding: 15px; border-radius: var(--radius); }
   .hero-num { font-size: 56px; }
   .widget-stat { min-height: 118px; }
 }

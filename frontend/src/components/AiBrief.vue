@@ -69,7 +69,7 @@ onMounted(() => load())
 }
 .brief-icon {
   flex-shrink: 0;
-  width: 30px; height: 30px; border-radius: 9px;
+  width: 30px; height: 30px; border-radius: var(--radius-xs);
   background: var(--primary); color: var(--on-primary);
   display: flex; align-items: center; justify-content: center;
 }
@@ -99,7 +99,7 @@ onMounted(() => load())
 .brief-bubble {
   position: relative;
   background: var(--surface-2);
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   padding: 10px 38px 11px 13px;
   margin-bottom: 13px;
 }
