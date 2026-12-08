@@ -657,7 +657,7 @@ onMounted(async () => {
 }
 .category-chips {
   display: flex; gap: 6px; flex: 1; min-width: 0;
-  overflow-x: auto; padding-bottom: 2px;
+  overflow-x: auto; padding: 2px 2px 4px;
   scrollbar-width: none;
 }
 .category-chips::-webkit-scrollbar { display: none; }

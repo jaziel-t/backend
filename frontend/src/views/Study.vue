@@ -24,7 +24,7 @@ const checkins = ref([])
 const stats = ref({})
 const loading = ref(true)
 
-const taskForm = ref({ title: '', category: '', description: '', status: '待学', progress: 0, due_date: '' })
+const taskForm = ref({ title: '', category: '', description: '', status: '待学', due_date: '' })
 const checkinForm = ref({ checkin_date: todayStr(), duration: 30, content: '', mood: '', task_id: '' })
 
 const showTaskForm = ref(false)
@@ -58,7 +58,7 @@ async function loadAll() {
 function openTask(t) {
   taskForm.value = t
     ? { ...t, due_date: t.due_date || '' }
-    : { title: '', category: '', description: '', status: '待学', progress: 0, due_date: '' }
+    : { title: '', category: '', description: '', status: '待学', due_date: '' }
   editingTask.value = t?.id || null
   showTaskForm.value = true
 }
@@ -71,7 +71,7 @@ function openCheckin(c) {
 }
 
 async function saveTask() {
-  const payload = { ...taskForm.value, progress: Number(taskForm.value.progress), due_date: taskForm.value.due_date || null }
+  const payload = { ...taskForm.value, due_date: taskForm.value.due_date || null }
   if (editingTask.value) await api.put(`/study/tasks/${editingTask.value}`, payload)
   else await api.post('/study/tasks', payload)
   showTaskForm.value = false
@@ -97,7 +97,7 @@ async function remove(kind, id) {
 
 async function toggleTask(t) {
   const next = t.status === '完成' ? '待学' : '完成'
-  await api.put(`/study/tasks/${t.id}`, { status: next, progress: next === '完成' ? 100 : 0 })
+  await api.put(`/study/tasks/${t.id}`, { status: next })
   await loadAll()
 }
 
@@ -124,7 +124,6 @@ function openPreview(kind, item) {
       category: item.category || '',
       description: item.description || '',
       status: item.status,
-      progress: item.progress,
       due_date: item.due_date || '',
     }
   } else {
@@ -151,7 +150,6 @@ async function savePreview() {
     if (previewKind.value === 'task') {
       const payload = {
         ...previewForm.value,
-        progress: Number(previewForm.value.progress),
         due_date: previewForm.value.due_date || null,
       }
       if (!payload.title.trim()) return
@@ -228,10 +226,6 @@ onMounted(() => {
               <select v-model="taskForm.status"><option>待学</option><option>进行中</option><option>完成</option><option>暂停</option></select>
             </div>
             <div class="field">
-              <label>进度 %</label>
-              <input type="number" min="0" max="100" v-model="taskForm.progress" />
-            </div>
-            <div class="field">
               <label>目标日期</label>
               <input type="date" v-model="taskForm.due_date" />
             </div>
@@ -266,10 +260,6 @@ onMounted(() => {
                 <span v-if="t.category" class="tag tag-gray">{{ t.category }}</span>
                 <span class="tag" :class="t.status === '完成' ? 'tag-green' : t.status === '进行中' ? 'tag-orange' : 'tag-gray'">{{ t.status }}</span>
                 <span v-if="t.due_date" class="muted">目标 {{ t.due_date }}</span>
-              </div>
-              <div class="progress-row">
-                <div class="progress-bar"><div class="progress-fill" :style="{ width: t.progress + '%' }"></div></div>
-                <span class="progress-text">{{ t.progress }}%</span>
               </div>
               <div v-if="linkedCheckins(t.id).length" class="ci-refs">
                 <span class="ci-refs-label">打卡 {{ linkedCheckins(t.id).length }} 次</span>
@@ -379,10 +369,6 @@ onMounted(() => {
                     <span class="tag tag-gray">{{ preview.status }}</span>
                     <span v-if="preview.due_date" class="muted">目标 {{ preview.due_date }}</span>
                   </div>
-                  <div class="progress-row">
-                    <div class="progress-bar"><div class="progress-fill" :style="{ width: preview.progress + '%' }"></div></div>
-                    <span class="progress-text">{{ preview.progress }}%</span>
-                  </div>
                   <div v-if="preview.description" class="pv-desc">{{ preview.description }}</div>
                   <div v-if="linkedCheckins(preview.id).length" class="ci-refs">
                     <span class="ci-refs-label">打卡 {{ linkedCheckins(preview.id).length }} 次</span>
@@ -411,10 +397,6 @@ onMounted(() => {
                     <div class="field">
                       <label>状态</label>
                       <select v-model="previewForm.status"><option>待学</option><option>进行中</option><option>完成</option><option>暂停</option></select>
-                    </div>
-                    <div class="field">
-                      <label>进度 %</label>
-                      <input type="number" min="0" max="100" v-model="previewForm.progress" />
                     </div>
                     <div class="field">
                       <label>目标日期</label>
@@ -490,9 +472,6 @@ onMounted(() => {
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .row-actions { display: flex; gap: 5px; flex-shrink: 0; }
-
-.progress-row { display: flex; align-items: center; gap: 11px; margin-top: 12px; }
-.progress-text { font-size: 13px; font-weight: 600; color: var(--text-soft); width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* 任务 */
 .task-card { padding: 14px 15px; }

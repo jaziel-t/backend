@@ -43,7 +43,7 @@ function switchDraftKind(d, kind) {
   if (kind === 'project') {
     d.payload = { name: d.payload.title || d.payload.name || '', status: '规划中', priority: '中', target_date: due }
   } else {
-    d.payload = { title: d.payload.name || d.payload.title || '', category: '', status: '待学', progress: 0, due_date: due }
+    d.payload = { title: d.payload.name || d.payload.title || '', category: '', status: '待学', due_date: due }
   }
 }
 
