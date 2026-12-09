@@ -315,7 +315,12 @@ function resetPreviewCategory() {
 // 关闭时若有未保存改动，询问：确定=保存并关闭，取消=放弃改动直接关闭
 function closePreview() {
   if (saving.value) return
-  if (previewDirty.value && !confirm('有未保存的修改，确定要保存吗？\n\n点「确定」保存并关闭，点「取消」放弃修改并关闭。')) {
+  // 没改动任何字段就直接关，不发保存请求：很多时候只是点开看看
+  if (!previewDirty.value) {
+    preview.value = null
+    return
+  }
+  if (!confirm('有未保存的修改，确定要保存吗？\n\n点「确定」保存并关闭，点「取消」放弃修改并关闭。')) {
     preview.value = null
     return
   }
