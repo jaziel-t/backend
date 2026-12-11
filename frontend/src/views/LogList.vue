@@ -48,6 +48,25 @@ function previewSnapshot(f) {
 }
 const previewDirty = computed(() => !!preview.value && previewSnapshot(previewForm.value) !== previewOriginal.value)
 
+// 从描述纯文本里识别链接地址，显示在描述框下方供点击
+function extractUrls(text) {
+  if (!text) return []
+  const re = /https?:\/\/[^\s<>"'，。；！？、）)]+/g
+  const found = []
+  let match
+  while ((match = re.exec(text)) !== null) {
+    const url = match[0].replace(/[.,;:!?\]}>，。；！？、）】]+$/, '')
+    if (!url || found.some((item) => item.url === url)) continue
+    let label = url
+    try {
+      label = new URL(url).hostname.replace(/^www\./, '')
+    } catch (e) { /* 非法地址就显示原文 */ }
+    found.push({ url, label })
+  }
+  return found
+}
+const previewLinks = computed(() => extractUrls(previewForm.value.description))
+
 const isToday = computed(() => selectedDate.value === localDateKey(new Date()))
 const isSearching = computed(() => keyword.value.trim().length > 0)
 const isAll = computed(() => view.value === 'all')
@@ -540,6 +559,17 @@ onMounted(async () => {
               <div class="field desc-field">
                 <label>描述</label>
                 <textarea v-model="previewForm.description" placeholder="做了什么、结果怎么样（可不填）"></textarea>
+                <div v-if="previewLinks.length" class="link-chips">
+                  <a
+                    v-for="link in previewLinks"
+                    :key="link.url"
+                    class="link-chip"
+                    :href="link.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :title="link.url"
+                  >{{ link.label }}</a>
+                </div>
               </div>
             </div>
             <div class="modal-foot">
@@ -772,6 +802,26 @@ onMounted(async () => {
   flex: 1; min-height: 0; resize: none;
   font-size: 16px; padding: 16px 18px; line-height: 1.8;
 }
+/* 描述里识别出的链接：描述框下方的小标签，点一下新窗口打开 */
+.link-chips {
+  flex-shrink: 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+  margin-top: 10px;
+}
+.link-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  max-width: 240px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--link);
+  font-size: 12px; font-weight: 500;
+  text-decoration: none; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+  transition: background var(--dur-2) ease, transform var(--dur-2) var(--ease);
+}
+.link-chip::before { content: '↗'; font-size: 12px; line-height: 1; }
+.link-chip:hover { background: var(--link); color: #fff; transform: translateY(-1px); }
 .dirty-dot {
   display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: var(--warning); margin-left: 8px; vertical-align: middle;

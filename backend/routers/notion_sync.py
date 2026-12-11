@@ -41,21 +41,44 @@ def extract_page_id(url: str | None) -> str:
     return f"{value[:8]}-{value[8:12]}-{value[12:16]}-{value[16:20]}-{value[20:]}"
 
 
+def rich_text_with_links(parts: list[dict]) -> str:
+    """把富文本拼成纯文本，链接地址跟在文字后面：文字 https://...。
+
+    Notion 富文本每个 part 的 plain_text 是显示文字，href 是点击跳转地址。
+    只取 plain_text 会把链接丢掉，这里把 href 补回正文，前端即可识别成可点标签。
+    若 plain_text 本身就是地址（裸链接），则不再重复追加。
+    """
+    chunks: list[str] = []
+    for part in parts:
+        text = part.get("plain_text") or ""
+        href = (part.get("href") or "").strip()
+        if not text and not href:
+            continue
+        if href and href not in text:
+            chunks.append(f"{text} {href}".strip())
+        else:
+            chunks.append(text)
+    return "".join(chunks)
+
+
 def official_block(block: dict) -> dict:
     """官方 API block -> 统一格式。"""
     block_type = block.get("type")
     payload = block.get(block_type) or {}
     if block_type == "child_page":
         title = payload.get("title", "")
+        linked = title
     else:
-        title = "".join(
-            part.get("plain_text", "")
-            for part in payload.get("rich_text", [])
-        )
+        parts = payload.get("rich_text", [])
+        # title 保持纯文字：分类匹配和日期页识别都用它，不掺入链接地址
+        title = "".join(part.get("plain_text", "") for part in parts)
+        # linked 供正文使用：保留链接地址，前端可识别成可点标签
+        linked = rich_text_with_links(parts)
     return {
         "id": block.get("id"),
         "type": block_type,
         "title": title,
+        "linked": linked,
         "created_time": block.get("created_time"),
     }
 
@@ -133,7 +156,8 @@ def parse_day_items(blocks: list[dict]) -> list[dict]:
                     "created_time": block.get("created_time"),
                 }
                 items.append(current)
-            current["lines"].append(text)
+            # 正文用带链接的文本，标题仍用纯文字
+            current["lines"].append(block.get("linked") or text)
     return [item for item in items if item["title"] or item["lines"]]
 
 
@@ -162,12 +186,21 @@ def sync_notion(payload: NotionSyncRequest, db: Session = Depends(get_db)):
     categories = _ordered_categories(db)
     created = 0
     skipped = 0
+    relinked = 0
     for item in items:
         source_key = f"{day_id}:{item['block_id']}"
         exists = db.query(NotionSyncState).filter(
             NotionSyncState.source_key == source_key
         ).first()
         if exists:
+            # 老版本同步丢了链接：重新同步时，若新正文带链接且旧记录描述没有，就补上
+            new_desc = "\n".join(item["lines"]) or None
+            if new_desc and "http" in new_desc and exists.log_id:
+                old = db.query(InstantLog).filter(InstantLog.id == exists.log_id).first()
+                if old and "http" not in (old.description or ""):
+                    old.description = new_desc
+                    relinked += 1
+                    continue
             skipped += 1
             continue
 
@@ -195,6 +228,8 @@ def sync_notion(payload: NotionSyncRequest, db: Session = Depends(get_db)):
     message = f"从「{day_title}」同步 {created} 条"
     if skipped:
         message += f"，跳过 {skipped} 条已有记录"
+    if relinked:
+        message += f"，补全 {relinked} 条旧记录的链接"
     if not items:
         message = f"「{day_title}」里没有可同步的事项"
     return NotionSyncResult(created=created, skipped=skipped, title=day_title, message=message)
