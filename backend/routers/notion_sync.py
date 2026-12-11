@@ -24,10 +24,11 @@ DEFAULT_PAGE_URL = "https://app.notion.com/p/42b6faf1716d8012b408fa888c35c5ff?so
 OFFICIAL_API = "https://api.notion.com/v1"
 NOTION_VERSION = "2026-12-01"
 
-HEADER_TYPES = {"heading_1", "heading_2", "heading_3"}
+# 只有一级标题才切出一条独立记录；二三级标题当作正文行并入当前记录
+HEADER_TYPES = {"heading_1"}
 TEXT_TYPES = {
     "paragraph", "bulleted_list_item", "numbered_list_item", "quote",
-    "to_do", "callout", "code", "toggle",
+    "to_do", "callout", "code", "toggle", "heading_2", "heading_3",
 }
 PAGE_TYPES = {"child_page"}
 
@@ -42,21 +43,21 @@ def extract_page_id(url: str | None) -> str:
 
 
 def rich_text_with_links(parts: list[dict]) -> str:
-    """把富文本拼成纯文本，链接地址跟在文字后面：文字 https://...。
+    """把富文本拼成纯文本：有链接的片段只保留地址，不保留显示文字。
 
-    Notion 富文本每个 part 的 plain_text 是显示文字，href 是点击跳转地址。
-    只取 plain_text 会把链接丢掉，这里把 href 补回正文，前端即可识别成可点标签。
-    若 plain_text 本身就是地址（裸链接），则不再重复追加。
+    Notion 富文本每个 part 的 plain_text 是显示文字，href 是跳转地址。
+    按用户约定，链接只放地址本身（如 https://...），去掉「需求文档」这类标题文字，
+    由前端识别地址后渲染成可点标签。裸链接本来就只有地址，保持一致只输出一次。
     """
     chunks: list[str] = []
     for part in parts:
-        text = part.get("plain_text") or ""
         href = (part.get("href") or "").strip()
-        if not text and not href:
-            continue
-        if href and href not in text:
-            chunks.append(f"{text} {href}".strip())
-        else:
+        text = part.get("plain_text") or ""
+        if href:
+            # 只放地址本身（含裸链接），两侧补空格避免中文紧贴地址，
+            # 前端也更容易按空白截断链接。显示文字一律丢弃。
+            chunks.append(f" {href} ")
+        elif text:
             chunks.append(text)
     return "".join(chunks)
 
